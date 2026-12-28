@@ -1,63 +1,448 @@
 "use client";
-import { createContext,useContext,useState,useEffect,useRef,useCallback,type ReactNode,type FormEvent } from "react";
-import type { Skill } from "../lib/skills";
-type Mode="login"|"register";
-type Modal={kind:"auth"}|{kind:"skill";skill:Skill}|{kind:"legal";page:"terms"|"privacy";back:boolean}|null;
-type Account={openAuth:(mode:Mode)=>void;openSkill:(skill:Skill)=>void;notify:(title:string,message:string)=>void;modalOpen:boolean};
-const Context=createContext<Account|null>(null);
-export function useAccount(){const value=useContext(Context);if(!value)throw new Error("AccountProvider required");return value;}
-export function AccountProvider({children}:{children:ReactNode}){
- const [modal,setModal]=useState<Modal>(null),[mode,setMode]=useState<Mode>("login");
- const [email,setEmail]=useState(""),[password,setPassword]=useState(""),[nickname,setNickname]=useState("");
- const [remember,setRemember]=useState(false),[showPassword,setShowPassword]=useState(false);
- const [toast,setToast]=useState<{title:string;message:string}|null>(null);
- const timer=useRef<ReturnType<typeof setTimeout>|null>(null),returnFocus=useRef<HTMLElement|null>(null),dialog=useRef<HTMLDivElement>(null);
- const notify=useCallback((title:string,message:string)=>{if(timer.current)clearTimeout(timer.current);setToast({title,message});timer.current=setTimeout(()=>setToast(null),6500);},[]);
- function capture(){if(!modal)returnFocus.current=document.activeElement as HTMLElement;}
- function openAuth(next:Mode){capture();setMode(next);setShowPassword(false);setModal({kind:"auth"});}
- function openSkill(skill:Skill){if(!skill.listed)return;capture();setModal({kind:"skill",skill});}
- const close=useCallback(()=>{setModal(current=>current?.kind==="legal"&&current.back?{kind:"auth"}:null);},[]);
- // Browser storage and URL state are restored after hydration.
- /* eslint-disable react-hooks/set-state-in-effect */
- useEffect(()=>{
-  try{const stored=localStorage.getItem("huanyu-remembered-email")||"";setEmail(stored);setRemember(!!stored);}catch{}
-  const state=new URLSearchParams(location.search).get("state");
-  if(state==="login"||state==="register"){setMode(state);setModal({kind:"auth"});}
-  return ()=>{if(timer.current)clearTimeout(timer.current);};
- },[]);
- /* eslint-enable react-hooks/set-state-in-effect */
- useEffect(()=>{
-  if(!modal){returnFocus.current?.focus();returnFocus.current=null;return;}
-  const previous=document.body.style.overflow;document.body.style.overflow="hidden";dialog.current?.focus();
-  function keydown(e:KeyboardEvent){
-   if(e.key==="Escape"){e.preventDefault();close();}
-   if(e.key!=="Tab")return;
-   const items=Array.from(dialog.current?.querySelectorAll<HTMLElement>('button,a[href],input,[tabindex="0"]')||[]).filter(el=>el.getClientRects().length && !el.hasAttribute("disabled") && el.tabIndex>=0);
-   const first=items[0],last=items.at(-1);
-   if(e.shiftKey&&(document.activeElement===first||document.activeElement===dialog.current)){e.preventDefault();last?.focus();}
-   else if(!e.shiftKey&&(document.activeElement===last||document.activeElement===dialog.current)){e.preventDefault();first?.focus();}
+import Link from "next/link";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { copyFor, useLocale } from "../lib/i18n";
+
+export type UserEntitlementItem = {
+  id: string;
+  skill: string;
+  status: string;
+  plan: string | null;
+  source_type: string;
+  expires_at: string | null;
+  created_at: string;
+};
+
+type AccountContextValue = {
+  email: string | null;
+  publisher: boolean;
+  hasAllAccess: boolean;
+  activeSkills: string[];
+  entitlements: UserEntitlementItem[];
+  loading: boolean;
+  modalOpen: boolean;
+  openAuth: () => void;
+  closeAuth: () => void;
+  refreshAccount: () => Promise<void>;
+  redeemCode: (code: string) => Promise<{ ok: boolean; message: string }>;
+  notify: (title: string, message: string) => void;
+};
+
+const AccountContext = createContext<AccountContextValue | null>(null);
+
+export function useAccount(): AccountContextValue {
+  const value = useContext(AccountContext);
+  if (!value) throw new Error("AccountProvider required");
+  return value;
+}
+
+export function AccountProvider({ children }: { children: ReactNode }) {
+  const { locale } = useLocale();
+  const t = copyFor(locale).account;
+
+  const [email, setEmail] = useState<string | null>(null);
+  const [publisher, setPublisher] = useState(false);
+  const [hasAllAccess, setHasAllAccess] = useState(false);
+  const [activeSkills, setActiveSkills] = useState<string[]>([]);
+  const [entitlements, setEntitlements] = useState<UserEntitlementItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [stage, setStage] = useState<"email" | "code">("email");
+  const [emailInput, setEmailInput] = useState("");
+  const [otpInput, setOtpInput] = useState("");
+  const [codeInput, setCodeInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [toast, setToast] = useState<{ title: string; message: string } | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  const notify = useCallback((title: string, message: string) => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    setToast({ title, message });
+    toastTimer.current = setTimeout(() => setToast(null), 5000);
+  }, []);
+
+  const applyAccountPayload = useCallback((data: {
+    authenticated?: boolean;
+    email?: string | null;
+    publisher?: boolean;
+    has_all_access?: boolean;
+    active_skills?: string[];
+    entitlements?: UserEntitlementItem[];
+  } | null) => {
+    if (!data || data.authenticated === false || !data.email) {
+      setEmail(null);
+      setPublisher(false);
+      setHasAllAccess(false);
+      setActiveSkills([]);
+      setEntitlements([]);
+      return;
+    }
+    setEmail(data.email);
+    setPublisher(Boolean(data.publisher));
+    setHasAllAccess(Boolean(data.has_all_access));
+    setActiveSkills(Array.isArray(data.active_skills) ? data.active_skills : []);
+    setEntitlements(Array.isArray(data.entitlements) ? data.entitlements : []);
+  }, []);
+
+  const refreshAccount = useCallback(async () => {
+    try {
+      const res = await fetch("/api/account/entitlements?optional=1", { cache: "no-store" });
+      if (!res.ok) {
+        applyAccountPayload(null);
+        return;
+      }
+      applyAccountPayload(await res.json());
+    } catch {
+      /* 静默保持未登录态 */
+    } finally {
+      setLoading(false);
+    }
+  }, [applyAccountPayload]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/account/entitlements?optional=1", { cache: "no-store" })
+      .then(async (res) => {
+        if (cancelled) return;
+        if (!res.ok) {
+          applyAccountPayload(null);
+          return;
+        }
+        const data = await res.json();
+        if (!cancelled) applyAccountPayload(data);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+    };
+  }, [applyAccountPayload]);
+
+  const openAuth = useCallback(() => {
+    if (!modalOpen) returnFocus.current = document.activeElement as HTMLElement | null;
+    setError(null);
+    setModalOpen(true);
+  }, [modalOpen]);
+
+  const closeAuth = useCallback(() => {
+    setModalOpen(false);
+    setError(null);
+  }, []);
+
+  useEffect(() => {
+    if (!modalOpen) {
+      returnFocus.current?.focus();
+      returnFocus.current = null;
+      return;
+    }
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    dialogRef.current?.focus();
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeAuth();
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [modalOpen, closeAuth]);
+
+  async function sendOtp(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await fetch("/api/auth/code", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: emailInput }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok) {
+        setStage("code");
+        notify(t.toastSentTitle, t.toastSentMsg(emailInput.trim().toLowerCase()));
+      } else {
+        setError(data?.message || (locale === "en" ? "Failed to send code." : "验证码发送失败，请稍后重试。"));
+      }
+    } catch {
+      setError(locale === "en" ? "Network error. Please retry." : "网络异常，请稍后重试。");
+    } finally {
+      setBusy(false);
+    }
   }
-  document.addEventListener("keydown",keydown);
-  return()=>{document.body.style.overflow=previous;document.removeEventListener("keydown",keydown);};
- },[modal,close]);
- function submit(e:FormEvent){e.preventDefault();try{if(remember&&mode==="login")localStorage.setItem("huanyu-remembered-email",email);else localStorage.removeItem("huanyu-remembered-email");}catch{notify("无法记住邮箱","浏览器未允许本地存储，请检查浏览器设置。");return;}setPassword("");notify(mode==="login"?"登录交互已完成":"注册交互已完成","这是前台演示反馈，尚未连接账户与授权服务。");}
- function forgot(){const input=document.getElementById("email") as HTMLInputElement;if(!input.value||!input.checkValidity()){input.reportValidity();input.focus();return;}notify("找回密码","已验证邮箱格式；尚未接入密码重置邮件服务。");}
- function switchMode(next:Mode,focus=false){setMode(next);setShowPassword(false);if(focus)requestAnimationFrame(()=>document.getElementById(`tab-${next}`)?.focus());}
- return <Context.Provider value={{openAuth,openSkill,notify,modalOpen:!!modal}}>{children}
- {modal?.kind==="auth"&&<aside className="auth-column auth-overlay" onClick={e=>{if(e.target===e.currentTarget)close();}}><div className="auth-sticky" onClick={e=>{if(e.target===e.currentTarget)close();}}><div ref={dialog} className="auth-card corner-marks auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title" tabIndex={-1}>
- <button className="modal-close auth-close" onClick={close} aria-label="关闭登录窗口">×</button><div className="auth-topline"><span className="auth-seal">羽</span><span>焕羽 Skills / 账户</span></div><h2 id="auth-title">回到你的工作台。</h2><p className="auth-description">登录查看已购技能与终端授权码</p>
- <div className="auth-tabs" role="tablist" aria-label="账户操作" onKeyDown={e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();switchMode(mode==="login"?"register":"login",true);}}}><span className={`tab-indicator ${mode==="register"?"at-register":""}`} />{(["login","register"] as const).map(tab=><button key={tab} id={`tab-${tab}`} role="tab" aria-selected={mode===tab} tabIndex={mode===tab?0:-1} aria-controls="auth-panel" onClick={()=>switchMode(tab)}>{tab==="login"?"用户登录":"注册新账户"}</button>)}</div>
- <div id="auth-panel" role="tabpanel" aria-labelledby={`tab-${mode}`}>
- <form onSubmit={submit}>{mode==="register"&&<div className="form-field"><label htmlFor="nickname">如何称呼你</label><input id="nickname" name="nickname" value={nickname} onChange={e=>setNickname(e.target.value)} required autoComplete="nickname" maxLength={40} placeholder="你的名字" /></div>}
- <div className="form-field"><label htmlFor="email">邮箱地址</label><input id="email" name="email" value={email} onChange={e=>setEmail(e.target.value)} type="email" required autoComplete="email" placeholder="you@example.com" /></div>
- <div className="form-field"><div className="label-row"><label htmlFor="password">密码</label>{mode==="login"&&<button type="button" onClick={forgot}>忘记密码？</button>}</div><div className="password-wrap"><input id="password" name="password" value={password} onChange={e=>setPassword(e.target.value)} type={showPassword?"text":"password"} autoComplete={mode==="register"?"new-password":"current-password"} minLength={mode==="register"?8:1} required placeholder={mode==="register"?"设置至少 8 位密码":"输入你的密码"} /><button type="button" className="eye-button" onClick={()=>setShowPassword(!showPassword)} aria-label={showPassword?"隐藏密码":"显示密码"} aria-pressed={showPassword}><svg><use href="#eye" />{showPassword&&<path d="m3 3 18 18" />}</svg></button></div></div>
- {mode==="login"?<label className="remember"><input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)} /><span>记住我的邮箱</span></label>:<p className="register-note">创建账户后，即可统一管理你的专业版技能。</p>}
- <button className="submit-button" type="submit"><span>{mode==="login"?"登录":"创建账户"}</span><span>→</span></button></form></div>
- <p className="terms">继续即同意<button onClick={()=>setModal({kind:"legal",page:"terms",back:true})}>服务条款</button><span>与</span><button onClick={()=>setModal({kind:"legal",page:"privacy",back:true})}>隐私政策</button></p>
- </div></div></aside>}
- {modal&&(modal.kind==="skill"||modal.kind==="legal")&&<div className="modal-overlay" onClick={e=>{if(e.target===e.currentTarget)close();}}><div ref={dialog} className="modal corner-marks" role="dialog" aria-modal="true" aria-labelledby={modal.kind==="skill"?"skill-dialog-title":"legal-dialog-title"} tabIndex={-1}><button className="modal-close" onClick={close} aria-label="关闭弹窗">×</button>
- {modal.kind==="skill"?<div><span className="modal-kicker">{modal.skill.category}</span><h2 id="skill-dialog-title">{modal.skill.title}</h2><h3>{modal.skill.id}</h3><p>{modal.skill.description}</p><div className="modal-versions">{modal.skill.editions.map(edition=><div key={edition}><b>{edition}</b><p>{edition==="开源基础版"?"核心方法，手动导入，自由使用。":"深度子技能、一键装配与终身升级。"}</p></div>)}</div><button className="submit-button" onClick={()=>openAuth("login")}>登录管理专业版授权 <span>→</span></button></div>:<div><span className="modal-kicker">焕羽 Skills</span><h2 id="legal-dialog-title">{modal.page==="terms"?"服务条款":"隐私政策"}</h2><p>{modal.page==="terms"?"当前为交互概念验证页面，未提供实际购买、账户注册或技能授权服务。正式交易与授权范围以平台上线后公布的协议为准。":"当前页面不会将邮箱或密码发送至服务器。密码不会持久化；仅在勾选“记住我的邮箱”时，将邮箱保存在此浏览器中。"}</p></div>}
- </div></div>}
- {toast&&<div className="toast" role="status" aria-live="polite"><span className="toast-mark">印</span><div><b>{toast.title}</b><p>{toast.message}</p></div><button onClick={()=>setToast(null)} aria-label="关闭通知">×</button></div>}
- </Context.Provider>;
+
+  async function verifyOtp(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await fetch("/api/auth/verify", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: emailInput, code: otpInput }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok) {
+        setOtpInput("");
+        setStage("email");
+        await refreshAccount();
+        notify(t.toastSignedInTitle, t.toastSignedInMsg);
+      } else {
+        setError(data?.message || (locale === "en" ? "Invalid or expired code." : "验证码无效或已过期。"));
+      }
+    } catch {
+      setError(locale === "en" ? "Network error. Please retry." : "网络异常，请稍后重试。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function logout() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/auth/logout", { method: "POST" });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        setError(data?.message || (locale === "en" ? "Failed to sign out." : "退出失败，请稍后重试。"));
+        return;
+      }
+      await refreshAccount();
+      setStage("email");
+      setOtpInput("");
+      notify(t.toastSignedOutTitle, t.toastSignedOutMsg);
+    } catch {
+      setError(locale === "en" ? "Failed to sign out." : "退出失败，请稍后重试。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const redeemCode = useCallback(
+    async (raw: string): Promise<{ ok: boolean; message: string }> => {
+      const trimmed = raw.trim();
+      if (!trimmed) return { ok: false, message: locale === "en" ? "Please enter a code." : "请输入兑换码。" };
+      try {
+        const res = await fetch("/api/account/redeem", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ code: trimmed }),
+        });
+        const data = await res.json().catch(() => null);
+        if (res.ok) {
+          await refreshAccount();
+          const skillName = data?.grant?.skill === "*" ? t.allAccess : data?.grant?.skill;
+          const message = t.toastRedeemedMsg(skillName);
+          notify(t.toastRedeemedTitle, message);
+          return { ok: true, message };
+        }
+        return { ok: false, message: data?.message || (locale === "en" ? "Redemption failed." : "兑换失败，请核对兑换码。") };
+      } catch {
+        return { ok: false, message: locale === "en" ? "Network error." : "网络异常，请稍后重试。" };
+      }
+    },
+    [locale, notify, refreshAccount, t],
+  );
+
+  async function submitRedeem(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setBusy(true);
+    const res = await redeemCode(codeInput);
+    setBusy(false);
+    if (res.ok) setCodeInput("");
+    else setError(res.message);
+  }
+
+  return (
+    <AccountContext.Provider
+      value={{
+        email,
+        publisher,
+        hasAllAccess,
+        activeSkills,
+        entitlements,
+        loading,
+        modalOpen,
+        openAuth,
+        closeAuth,
+        refreshAccount,
+        redeemCode,
+        notify,
+      }}
+    >
+      {children}
+
+      {modalOpen && (
+        <div
+          className="modal-overlay"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeAuth();
+          }}
+        >
+          <div
+            ref={dialogRef}
+            className="auth-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="auth-dialog-title"
+            tabIndex={-1}
+          >
+            <button type="button" className="modal-close" onClick={closeAuth} aria-label={t.closeAria}>
+              ×
+            </button>
+            <span className="meta-line">
+              <span className="meta-vermilion">{t.kicker}</span>
+            </span>
+            <h2 id="auth-dialog-title">{email ? t.titleAuthed : t.titleGuest}</h2>
+
+            {email ? (
+              <div>
+                <div className="account-bar">
+                  <span>{email}</span>
+                  <button type="button" style={{ color: "var(--accent-vermilion)" }} onClick={logout} disabled={busy}>
+                    {t.logout}
+                  </button>
+                </div>
+
+                <div className="entitlement-box">
+                  <div style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ink-muted)" }}>
+                    {t.activeLabel}
+                  </div>
+                  {entitlements.length === 0 ? (
+                    <span style={{ color: "var(--ink-soft)" }}>{t.noGrants}</span>
+                  ) : (
+                    entitlements.map((item) => (
+                      <div key={item.id} className="entitlement-row">
+                        <strong style={{ fontFamily: "var(--font-mono)", fontSize: "13px" }}>
+                          {item.skill === "*" ? t.allAccess : item.skill}
+                        </strong>
+                        <span className="meta-jade" style={{ fontFamily: "var(--font-mono)", fontSize: "12px" }}>
+                          {item.status === "lifetime" ? t.lifetime : item.status}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <form onSubmit={submitRedeem} className="form-field">
+                  <label htmlFor="modal-redeem-code">{t.redeemLabel}</label>
+                  <div className="inline-form">
+                    <input
+                      id="modal-redeem-code"
+                      value={codeInput}
+                      onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
+                      placeholder="HY-XXXX-XXXX-XXXX-XXXX"
+                      autoComplete="off"
+                      spellCheck={false}
+                      disabled={busy}
+                    />
+                    <button type="submit" className="btn btn-jade" disabled={busy}>
+                      {busy ? t.redeeming : t.redeemAction}
+                    </button>
+                  </div>
+                </form>
+
+                <div style={{ marginTop: "16px", display: "flex", justifyContent: "space-between", fontSize: "12px" }}>
+                  <Link href="/cli" className="btn-ghost" onClick={closeAuth}>
+                    {t.toCli}
+                  </Link>
+                </div>
+              </div>
+            ) : stage === "email" ? (
+              <form onSubmit={sendOtp}>
+                <p className="auth-desc">{t.emailHint}</p>
+                <div className="form-field">
+                  <label htmlFor="auth-email">{t.emailLabel}</label>
+                  <input
+                    id="auth-email"
+                    type="email"
+                    value={emailInput}
+                    onChange={(e) => setEmailInput(e.target.value)}
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                    required
+                    disabled={busy}
+                  />
+                </div>
+                <div style={{ marginTop: "16px" }}>
+                  <button type="submit" className="submit-button" style={{ width: "100%" }} disabled={busy}>
+                    {busy ? t.sending : t.sendCode}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={verifyOtp}>
+                <p className="auth-desc">{t.otpHint(emailInput.trim().toLowerCase())}</p>
+                <div className="form-field">
+                  <label htmlFor="auth-otp">{t.otpLabel}</label>
+                  <input
+                    id="auth-otp"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]{6}"
+                    minLength={6}
+                    maxLength={6}
+                    value={otpInput}
+                    onChange={(e) => setOtpInput(e.target.value)}
+                    placeholder={t.otpPlaceholder}
+                    autoComplete="one-time-code"
+                    required
+                    disabled={busy}
+                  />
+                </div>
+                <div style={{ marginTop: "16px", display: "flex", gap: "10px" }}>
+                  <button type="submit" className="submit-button" style={{ flex: 1 }} disabled={busy}>
+                    {busy ? t.verifying : t.verify}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-subtle"
+                    onClick={() => {
+                      setStage("email");
+                      setOtpInput("");
+                      setError(null);
+                    }}
+                    disabled={busy}
+                  >
+                    {t.changeEmail}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {toast && (
+        <div className="toast" role="status" aria-live="polite">
+          <div>
+            <b>{toast.title}</b>
+            <p>{toast.message}</p>
+          </div>
+          <button type="button" onClick={() => setToast(null)} aria-label="Close">
+            ×
+          </button>
+        </div>
+      )}
+    </AccountContext.Provider>
+  );
 }

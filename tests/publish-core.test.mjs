@@ -163,16 +163,36 @@ test('versionsPayload：history 降序（published_at desc，同刻按 version d
   assert.equal(flagged['y-skill'].latest,'1.0.0');
 });
 
-test('versionsPayload：孤儿版本可见（不在 catalog 也有条目）；catalog 未发布名字占位 {latest 0.0.0, history []}',()=>{
+test('versionsPayload：Fail-Closed 隔离——匿名隐藏孤儿、paid_skill 仅露 latest+history 不露 download_url/sha256；发布者可见孤儿',()=>{
   const t0='2026-10-18T08:00:00.000Z';
-  const skills=versionsPayload(
-    [{skill:'orphan-skill',version:'1.0.0',sha256:'a'.repeat(64),notes:null,yanked:false,published_at:new Date(t0)}],
-    ['registered-free','registered-pro'],
-    ()=>'https://x/d',
+  const rows=[
+    {skill:'orphan-pro',version:'1.0.0',sha256:'a'.repeat(64),notes:'内部包',yanked:false,published_at:new Date(t0)},
+    {skill:'registered-free',version:'0.2.0',sha256:'b'.repeat(64),notes:'开源首发',yanked:false,published_at:new Date(t0)},
+    {skill:'registered-pro',version:'1.0.0',sha256:'c'.repeat(64),notes:'Pro 更新日志',yanked:false,published_at:new Date(t0)},
+  ];
+  const pub=versionsPayload(
+    rows,
+    ['registered-free','registered-pro','unpub-free'],
+    (s,v)=>`https://x/d/${s}/${v}`,
+    {freeSkills:new Set(['registered-free','unpub-free']),paidSkills:new Set(['registered-pro']),includeOrphans:false},
   );
-  assert.equal(skills['orphan-skill'].latest,'1.0.0','孤儿条目进 versions（CLI product 预检 known 依赖）');
-  assert.deepEqual(skills['registered-free'],{latest:'0.0.0',history:[]});
-  assert.deepEqual(skills['registered-pro'],{latest:'0.0.0',history:[]});
+  assert.equal(pub['orphan-pro'],undefined,'匿名响应必须隐藏未登记孤儿版本');
+  assert.equal(pub['registered-free'].download_url,'https://x/d/registered-free/0.2.0');
+  assert.equal(pub['registered-free'].sha256,'b'.repeat(64));
+  assert.equal(pub['registered-pro'].latest,'1.0.0');
+  assert.equal(pub['registered-pro'].history[0].notes,'Pro 更新日志');
+  assert.equal(pub['registered-pro'].download_url,undefined,'paid_skill 不得在公开 versions 暴露 download_url');
+  assert.equal(pub['registered-pro'].sha256,undefined,'paid_skill 不得在公开 versions 暴露 sha256');
+  assert.deepEqual(pub['unpub-free'],{latest:'0.0.0',history:[]});
+
+  const asPublisher=versionsPayload(
+    rows,
+    ['registered-free','registered-pro'],
+    (s,v)=>`https://x/d/${s}/${v}`,
+    {freeSkills:new Set(['registered-free']),paidSkills:new Set(['registered-pro']),includeOrphans:true},
+  );
+  assert.equal(asPublisher['orphan-pro'].latest,'1.0.0','已认证发布者可见孤儿（支撑 CLI product 预检）');
+  assert.equal(asPublisher['orphan-pro'].download_url,undefined,'孤儿不暴露公开 download_url');
 });
 
 test('downloadUrlFor：/api/store/download/<skill>?version=<v>&format=tar.gz',()=>{

@@ -128,8 +128,8 @@ test('yank 鉴权与幂等：401/403/未知 404 统一形状；两连删均 200 
     assert.equal(res.status,200,`第 ${round} 次删除须 200（幂等）`);
     assert.deepEqual(await res.json(),{skill:'yank-skill',version:'1.0.0',yanked:true});
   }
-  // 下架后 versions 保留条目并标记
-  const entry=(await getVersions()).data.skills['yank-skill'];
+  // 下架后认证发布者 versions 保留条目并标记（匿名隐藏孤儿）
+  const entry=(await (await fetch(`${server.base}/api/store/versions`,{headers:{authorization:`Bearer ${publisher}`}})).json()).skills['yank-skill'];
   assert.equal(entry.latest,'1.0.0','仅一版且已下架 → 最高版本占位');
   assert.equal(entry.history[0].yanked,true);
 
@@ -142,6 +142,7 @@ test('yank 鉴权与幂等：401/403/未知 404 统一形状；两连删均 200 
 
 test('契约假设 #4 三条：yank 后 latest 回落 + history 保留标记；全下架 latest 占位 + 任何版本下载 404',{skip},async()=>{
   const publisher=await cliTokenOf('publisher@example.com');
+  assert.equal((await fetch(`${server.base}/api/store/products/life-skill`,{method:'PUT',headers:{'content-type':'application/json',authorization:`Bearer ${publisher}`},body:JSON.stringify({name:'life-skill',free:'life-skill'})})).status,200);
   const v1=gz('life v1 bytes'),v2=gz('life v2 bytes'),v3=gz('life v3 bytes');
   for (const [version,body] of [['1.0.0',v1],['2.0.0',v2],['3.0.0',v3]])
     assert.equal((await publishPackage({name:'life-skill',version,body,token:publisher})).res.status,200);
@@ -193,12 +194,14 @@ test('version_regression 取历史最高（含 yank）：yank 2.0.0 后发 1.5.0
 
   // 高于历史最高的新版本放行（yank 不阻塞版本号前进）
   assert.equal((await publishPackage({name:'regress-skill',version:'2.1.0',body:gz('d'),token:publisher})).res.status,200);
-  assert.equal((await getVersions()).data.skills['regress-skill'].latest,'2.1.0');
+  const regVersions=await (await fetch(`${server.base}/api/store/versions`,{headers:{authorization:`Bearer ${publisher}`}})).json();
+  assert.equal(regVersions.skills['regress-skill'].latest,'2.1.0');
 });
 
 test('notes 修订：PUT 后 versions 立即反映；空串归一 null；长度/控制字符/bidi 全拒；缺键与非字符串 400；未知版本 404',{skip},async()=>{
   const reader=await cliTokenOf('reader@example.com');
   const publisher=await cliTokenOf('publisher@example.com');
+  assert.equal((await fetch(`${server.base}/api/store/products/notes-skill`,{method:'PUT',headers:{'content-type':'application/json',authorization:`Bearer ${publisher}`},body:JSON.stringify({name:'notes-skill',free:'notes-skill'})})).status,200);
   assert.equal((await publishPackage({name:'notes-skill',version:'1.0.0',body:gz('n'),notes:encodeURIComponent('首发说明'),token:publisher})).res.status,200);
 
   assert.equal((await putNotes('notes-skill','1.0.0',{notes:'x'})).status,401);

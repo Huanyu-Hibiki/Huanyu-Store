@@ -14,14 +14,38 @@ export async function earlyResponse(request: Request, status: number, error: str
   return errorResponse(status, error, message, { "cache-control": "no-store" });
 }
 
-/** 写路由（publish/products/releases）共用鉴权前奏：Bearer + publisher 双门槛（quality LOW
- *  收口四处重复）；401/403 早退统一走 earlyResponse（先清空体再回）。通过返回 null。 */
-export async function requirePublisher(request: Request): Promise<Response | null> {
+/** 写路由（publish/products/releases/entitlements/codes）共用鉴权前奏：Bearer + publisher 双门槛；
+ *  通过返回发布者邮箱，拒绝返回已清空请求体的早退 Response。 */
+export async function requirePublisherActor(
+  request: Request,
+): Promise<{ ok: true; email: string } | { ok: false; response: Response }> {
   const token = bearerToken(request);
   const email = token ? await getCliTokenEmail(token) : null;
-  if (!email) return earlyResponse(request, 401, "unauthorized", "未登录或令牌无效");
-  if (!isPublisher(email, process.env.PUBLISHER_EMAILS)) return earlyResponse(request, 403, "not_a_publisher", "没有发布权限。");
-  return null;
+  if (!email) return { ok: false, response: await earlyResponse(request, 401, "unauthorized", "未登录或令牌无效") };
+  if (!isPublisher(email, process.env.PUBLISHER_EMAILS)) {
+    return { ok: false, response: await earlyResponse(request, 403, "not_a_publisher", "没有发布权限。") };
+  }
+  return { ok: true, email };
+}
+
+/** 兼容既有写路由签名：通过返回 null，否则返回 401/403 Response。 */
+export async function requirePublisher(request: Request): Promise<Response | null> {
+  const result = await requirePublisherActor(request);
+  return result.ok ? null : result.response;
+}
+
+/** 可选 CLI Bearer 身份解析（ActorResolver 接缝）：
+ *  - 无 Authorization 头 → { ok: true, actor: null }（匿名）
+ *  - 带无效令牌 → { ok: false, response: 401 }（绝不静默降级为匿名）
+ *  - 带有效令牌 → { ok: true, actor: { email, isPublisher } } */
+export async function resolveOptionalCliActor(
+  request: Request,
+): Promise<{ ok: true; actor: { email: string; isPublisher: boolean } | null } | { ok: false; response: Response }> {
+  const token = bearerToken(request);
+  if (!token) return { ok: true, actor: null };
+  const email = await getCliTokenEmail(token);
+  if (!email) return { ok: false, response: errorResponse(401, "unauthorized", "未登录或令牌无效", { "cache-control": "no-store" }) };
+  return { ok: true, actor: { email, isPublisher: isPublisher(email, process.env.PUBLISHER_EMAILS) } };
 }
 
 /** CSRF 纵深：浏览器专用端点的 Origin 校验——Origin 缺失或与请求主机不一致一律拒。
@@ -29,7 +53,8 @@ export async function requirePublisher(request: Request): Promise<Response | nul
  *  dev 下其 host 固定为 localhost 与实际绑定地址不一致。任务 3 的 /api/cli/approve 等直接复用。 */
 export function sameOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  const rawHost = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  const host = rawHost ? rawHost.split(",")[0].trim() : "";
   if (!origin || !host) return false;
   try {
     return new URL(origin).host === host;

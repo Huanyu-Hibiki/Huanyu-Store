@@ -1,0 +1,349 @@
+"use client";
+import Link from "next/link";
+import { useState, type FormEvent } from "react";
+import { copyFor, useLocale } from "../lib/i18n";
+import type { StorefrontProduct } from "../lib/storefront-data";
+import { AccountProvider, useAccount } from "./account";
+import { TopBar } from "./topbar";
+
+function formatPrice(
+  prices: StorefrontProduct["prices"],
+  lifetimeText: string,
+  intervalText: (iv: string) => string,
+): { amountText: string; caption: string } | null {
+  const entries = Object.entries(prices);
+  if (!entries.length) return null;
+  const preferred = prices.lifetime ? ["lifetime", prices.lifetime] : entries[0];
+  const [plan, spec] = preferred as [string, { amount: number; currency: string; interval?: string | null }];
+  const symbol =
+    spec.currency.toLowerCase() === "cny"
+      ? "¥"
+      : spec.currency.toLowerCase() === "usd"
+        ? "$"
+        : `${spec.currency.toUpperCase()} `;
+  const value = (spec.amount / 100).toFixed(spec.amount % 100 === 0 ? 0 : 2);
+  const caption = plan === "lifetime" || !spec.interval ? lifetimeText : intervalText(spec.interval);
+  return { amountText: `${symbol}${value}`, caption };
+}
+
+function SkillDetailContent({ product }: { product: StorefrontProduct }) {
+  const { locale } = useLocale();
+  const c = copyFor(locale);
+  const t = c.detail;
+  const { email, publisher, hasAllAccess, activeSkills, openAuth, redeemCode, notify, modalOpen } = useAccount();
+  const [copiedCmd, setCopiedCmd] = useState("");
+  const [sampleIndex, setSampleIndex] = useState(0);
+  const [redeemInput, setRedeemInput] = useState("");
+  const [redeemBusy, setRedeemBusy] = useState(false);
+  const [redeemError, setRedeemError] = useState<string | null>(null);
+
+  const isEntitled = Boolean(
+    product.paidSkill && (publisher || hasAllAccess || activeSkills.includes(product.paidSkill)),
+  );
+  const priceDisplay = formatPrice(product.prices, t.priceLifetime, t.priceInterval);
+
+  const githubCmd =
+    product.repoSlug && product.freeSkill
+      ? `npx skills add ${product.repoSlug} --skill ${product.freeSkill}`
+      : null;
+  const cliFreeCmd = product.freeSkill
+    ? `npx github:Huanyu-Hibiki/Huanyu-CLI install ${product.freeSkill}`
+    : null;
+  const cliProCmd = product.paidSkill
+    ? `npx github:Huanyu-Hibiki/Huanyu-CLI install ${product.paidSkill}`
+    : null;
+
+  async function copy(cmd: string) {
+    try {
+      await navigator.clipboard.writeText(cmd);
+      setCopiedCmd(cmd);
+      setTimeout(() => setCopiedCmd((curr) => (curr === cmd ? "" : curr)), 2400);
+      notify(c.account.toastCopied, cmd);
+    } catch {
+      notify(c.account.toastCopyFailTitle, c.account.toastCopyFailMsg);
+    }
+  }
+
+  async function handleInlineRedeem(e: FormEvent) {
+    e.preventDefault();
+    setRedeemError(null);
+    if (!email) {
+      openAuth();
+      return;
+    }
+    setRedeemBusy(true);
+    const res = await redeemCode(redeemInput);
+    setRedeemBusy(false);
+    if (res.ok) setRedeemInput("");
+    else setRedeemError(res.message);
+  }
+
+  const summaryText = locale === "en" && product.summaryEn ? product.summaryEn : product.summary;
+  const freePoints =
+    locale === "en" && product.freeHighlightsEn.length > 0 ? product.freeHighlightsEn : product.freeHighlights;
+  const samples = product.preview?.samples ?? [];
+  const activeSample = samples[sampleIndex] ?? null;
+
+  return (
+    <div className="page-frame" inert={modalOpen}>
+      <TopBar accountEmail={email} onOpenAccount={openAuth} />
+
+      <main>
+        <div className="detail-breadcrumb">
+          <div className="meta-line">
+            <Link href="/" className="btn-ghost" style={{ paddingLeft: 0 }}>
+              {t.back}
+            </Link>
+            <span>{c.categories[product.category] ?? product.category}</span>
+            {product.license && <span className="meta-jade">{product.license}</span>}
+            {product.latestVersion && <span>v{product.latestVersion}</span>}
+            {isEntitled && <span className="status-chip vermilion">{t.unlocked}</span>}
+          </div>
+          {product.repo && (
+            <a className="btn-ghost" href={product.repo} target="_blank" rel="noopener noreferrer">
+              {t.githubRepo} ↗
+            </a>
+          )}
+        </div>
+
+        <section className="detail-header">
+          <h1>{product.name}</h1>
+          <p>{summaryText}</p>
+        </section>
+
+        {/* 左右双栏开源 vs 专业授权（去外框套娃，顶色线 + 微明度面块） */}
+        <section
+          className={product.paidSkill ? "dual-columns" : "dual-columns asymmetric"}
+          aria-label={c.catalog.action}
+        >
+          <article className="edition-card oss">
+            <div className="edition-head">
+              <div>
+                <div className="meta-line">
+                  <span className="meta-jade">{t.ossLabel}</span>
+                </div>
+                <h2>{product.freeSkill ?? "—"}</h2>
+              </div>
+              {product.freeSkill && (
+                <div className="price-tag">
+                  <strong style={{ color: "var(--accent-jade)" }}>{t.ossFree}</strong>
+                  <small>{t.ossLicense(product.license)}</small>
+                </div>
+              )}
+            </div>
+
+            {product.freeSkill ? (
+              <>
+                {freePoints.length > 0 && (
+                  <ul className="check-list oss">
+                    {freePoints.map((item, idx) => (
+                      <li key={`${idx}-${item}`}>{item}</li>
+                    ))}
+                  </ul>
+                )}
+
+                <div style={{ display: "grid", gap: "8px", marginTop: "auto" }}>
+                  {githubCmd && (
+                    <>
+                      <div style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px", color: "var(--ink-muted)" }}>
+                        {t.methodGithub}
+                      </div>
+                      <div className="cmd-box">
+                        <code>{githubCmd}</code>
+                        <button type="button" className="cmd-copy" onClick={() => copy(githubCmd)}>
+                          {copiedCmd === githubCmd ? c.flagship.copied : c.flagship.copy}
+                        </button>
+                      </div>
+                    </>
+                  )}
+                  {cliFreeCmd && (
+                    <>
+                      <div style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px", color: "var(--ink-muted)" }}>
+                        {product.freeHosted ? t.methodCliHosted : t.methodCliPending}
+                      </div>
+                      <div className="cmd-box">
+                        <code>{cliFreeCmd}</code>
+                        <button type="button" className="cmd-copy" onClick={() => copy(cliFreeCmd)}>
+                          {copiedCmd === cliFreeCmd ? c.flagship.copied : c.flagship.copy}
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                {product.paidSkill && <div className="edition-note">{t.deferNote(product.paidSkill)}</div>}
+              </>
+            ) : (
+              <div className="edition-note">{t.noOss}</div>
+            )}
+          </article>
+
+          <article className="edition-card pro">
+            <div className="edition-head">
+              <div>
+                <div className="meta-line">
+                  <span className="meta-vermilion">{t.proLabel}</span>
+                </div>
+                <h2>{product.paidSkill ?? `${product.id}-pro`}</h2>
+              </div>
+              {product.paidSkill && priceDisplay && (
+                <div className="price-tag">
+                  <strong style={{ color: "var(--accent-vermilion)" }}>{priceDisplay.amountText}</strong>
+                  <small>{priceDisplay.caption}</small>
+                </div>
+              )}
+            </div>
+
+            {!product.paidSkill ? (
+              <div className="edition-note" style={{ marginTop: "4px" }}>
+                <strong>{t.proComingTitle}</strong>
+                {t.proComingBody(product.name, product.license)}
+              </div>
+            ) : (
+              <>
+                <ul className="check-list pro">
+                  {(product.proHighlights.length > 0 ? product.proHighlights : t.proDefaultPoints).map((item, idx) => (
+                    <li key={`${idx}-${item}`}>{item}</li>
+                  ))}
+                </ul>
+
+                {isEntitled && cliProCmd ? (
+                  <div style={{ marginTop: "auto", display: "grid", gap: "10px" }}>
+                    <span className="status-chip jade" style={{ width: "fit-content" }}>
+                      ✓ {publisher ? t.publisherBypass : t.entitledBadge(product.paidSkill)}
+                    </span>
+                    <div className="cmd-box">
+                      <code>{cliProCmd}</code>
+                      <button type="button" className="cmd-copy" onClick={() => copy(cliProCmd)}>
+                        {copiedCmd === cliProCmd ? c.flagship.copied : t.copyInstall}
+                      </button>
+                    </div>
+                    <div className="edition-note">
+                      {t.cliLoginHintPrefix}
+                      <code>npx github:Huanyu-Hibiki/Huanyu-CLI login</code>
+                      {t.cliLoginHintMid}
+                      <Link href="/cli" style={{ textDecoration: "underline" }}>
+                        /cli
+                      </Link>
+                      .
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ marginTop: "auto", display: "grid", gap: "10px" }}>
+                    {email ? (
+                      <form onSubmit={handleInlineRedeem} className="inline-form">
+                        <input
+                          value={redeemInput}
+                          onChange={(e) => setRedeemInput(e.target.value.toUpperCase())}
+                          placeholder={t.redeemPlaceholder}
+                          aria-label={c.account.redeemLabel}
+                          autoComplete="off"
+                          spellCheck={false}
+                          disabled={redeemBusy}
+                        />
+                        <button type="submit" className="btn btn-vermilion" disabled={redeemBusy}>
+                          {redeemBusy ? t.redeeming : t.redeemBtn}
+                        </button>
+                      </form>
+                    ) : (
+                      <button type="button" className="btn btn-vermilion" onClick={openAuth}>
+                        {t.signInToRedeem}
+                      </button>
+                    )}
+                    {redeemError && (
+                      <p className="form-error" role="alert" style={{ margin: 0 }}>
+                        {redeemError}
+                      </p>
+                    )}
+                    <div className="edition-note">{t.redeemNote(product.paidSkill)}</div>
+                  </div>
+                )}
+              </>
+            )}
+          </article>
+        </section>
+
+        {/* 实测交付示例：用顶线+留白分组，不套第三块外框 */}
+        {activeSample && (
+          <section className="detail-section tech-rule-top">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px" }}>
+              <h2 style={{ fontFamily: "var(--font-serif)", fontSize: "21px", fontWeight: 500, margin: 0 }}>
+                {t.samplesTitle}
+              </h2>
+              {samples.length > 1 && (
+                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                  {samples.map((sample, idx) => (
+                    <button
+                      key={sample.id}
+                      type="button"
+                      className={`pill ${idx === sampleIndex ? "active" : ""}`}
+                      onClick={() => setSampleIndex(idx)}
+                    >
+                      {locale === "en" ? sample.labelEn : sample.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="sample-grid">
+              <div>
+                <div style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px", color: "var(--ink-muted)", marginBottom: "8px" }}>
+                  {locale === "en" ? activeSample.inputLabelEn : activeSample.inputLabel}
+                </div>
+                <p style={{ margin: 0, fontSize: "14px", color: "var(--ink-soft)", lineHeight: 1.7 }}>
+                  {locale === "en" ? activeSample.inputEn : activeSample.input}
+                </p>
+              </div>
+              <div className="specimen-box" style={{ padding: "16px 18px" }}>
+                <div style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px", color: "var(--accent-jade)" }}>
+                  {locale === "en" ? activeSample.outputLabelEn : activeSample.outputLabel}
+                </div>
+                <div style={{ fontSize: "13.5px", color: "var(--ink-primary)", lineHeight: 1.65 }}>
+                  {locale === "en" ? activeSample.outputEn : activeSample.output}
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {product.history.length > 0 && (
+          <section className="detail-section tech-rule-top">
+            <h2 style={{ fontFamily: "var(--font-serif)", fontSize: "21px", fontWeight: 500, margin: 0 }}>
+              {t.changelogTitle}
+            </h2>
+            <ul className="changelog-list">
+              {product.history.map((entry) => (
+                <li key={`${entry.skill}-${entry.version}`}>
+                  <div>
+                    <strong style={{ fontFamily: "var(--font-mono)", fontSize: "13px" }}>
+                      {entry.skill} v{entry.version}
+                    </strong>
+                    {entry.yanked && (
+                      <span style={{ marginLeft: "10px", fontFamily: "var(--font-mono)", fontSize: "11.5px", color: "var(--ink-muted)" }}>
+                        {t.yanked}
+                      </span>
+                    )}
+                    {entry.notes && (
+                      <p style={{ margin: "6px 0 0", fontSize: "13.5px", color: "var(--ink-soft)" }}>{entry.notes}</p>
+                    )}
+                  </div>
+                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px", color: "var(--ink-muted)" }}>
+                    {entry.published_at.slice(0, 10)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}
+
+export function SkillDetail({ product }: { product: StorefrontProduct }) {
+  return (
+    <AccountProvider>
+      <SkillDetailContent product={product} />
+    </AccountProvider>
+  );
+}

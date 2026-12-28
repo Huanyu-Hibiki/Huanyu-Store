@@ -30,40 +30,67 @@ test('applyProductUpdate：请求体须为对象，未知字段拒绝', () => {
   assert.match(unknown.message, /未知字段 bogus/);
 });
 
-test('applyProductUpdate：name/summary/repo/page 文本字段校验（非空 trim、≤500）', () => {
+test('applyProductUpdate：name 文本字段校验（必填非空 trim、≤500）；summary/repo/page 校验非法值与 null 清空', () => {
   const long = 'x'.repeat(501);
-  // 各字段的合法形状样本（repo/page 收紧后还需过 URL/路径形状校验，专项测试在后续用例）
   const valid = { name: '合法文本', summary: '合法文本', repo: 'https://example.com/repo', page: '/store/a-skill/' };
-  for (const field of ['name', 'summary', 'repo', 'page']) {
-    for (const bad of ['', '   ', long, 42, null]) {
+  for (const bad of ['', '   ', long, 42, null]) {
+    const result = applyProductUpdate('a-skill', { name: bad }, null, []);
+    assert.equal(result.ok, false, `name=${JSON.stringify(bad)}`);
+    assert.match(result.message, /name 无效/);
+  }
+  for (const field of ['summary', 'repo', 'page']) {
+    for (const bad of ['', '   ', long, 42]) {
       const result = applyProductUpdate('a-skill', { [field]: bad }, null, []);
       assert.equal(result.ok, false, `${field}=${JSON.stringify(bad)}`);
       assert.match(result.message, new RegExp(`${field} 无效`));
     }
     assert.equal(applyProductUpdate('a-skill', { [field]: valid[field] }, null, []).ok, true, field);
+    const cleared = applyProductUpdate('a-skill', { [field]: null }, null, []);
+    assert.equal(cleared.ok, true, `${field}=null 应允许清空`);
+    assert.equal(cleared.product[field], field === 'summary' ? '' : null);
   }
 });
 
-test('applyProductUpdate：free/paid 须为合法规范名', () => {
+test('applyProductUpdate：free/paid 须为合法规范名或 null 解绑（双双为空时终审拒绝）', () => {
   for (const field of ['free', 'paid']) {
-    for (const bad of ['', 'Bad', 'a_b', 'con', 42, null, { skill: 'a-skill' }]) {
+    for (const bad of ['', 'Bad', 'a_b', 'con', 42, { skill: 'a-skill' }]) {
       const result = applyProductUpdate('a-skill', { [field]: bad }, null, []);
       assert.equal(result.ok, false, `${field}=${JSON.stringify(bad)}`);
       assert.match(result.message, new RegExp(`${field} 无效`));
     }
     assert.equal(applyProductUpdate('a-skill', { [field]: 'good-name' }, null, []).ok, true, field);
   }
+  const existing = {
+    id: 'a-skill', name: 'A', summary: '', repo: null, page: null,
+    free: { skill: 'a-skill' }, paid: { skill: 'a-pro' }, prices: {},
+    category: '未分类', listed: true, license: null, free_highlights: [], pro_highlights: [], included_skills: [],
+  };
+  const unbindPaid = applyProductUpdate('a-skill', { paid: null }, existing, []);
+  assert.equal(unbindPaid.ok, true);
+  assert.equal(unbindPaid.product.paid, null);
+  const unbindBoth = applyProductUpdate('a-skill', { free: null, paid: null }, existing, []);
+  assert.equal(unbindBoth.ok, false);
+  assert.match(unbindBoth.message, /缺少 free\/paid/);
 });
 
-test('applyProductUpdate：prices 形状校验（方案名/amount/currency/interval）', () => {
+test('applyProductUpdate：prices 形状校验（方案名/amount/currency/interval）与单方案 null 删除', () => {
   const good = (prices) => applyProductUpdate('a-skill', { prices }, null, []);
   assert.equal(good({}).ok, true);
   assert.equal(good({ lifetime: { amount: 9900, currency: 'cny', interval: null } }).ok, true);
   assert.equal(good({ yearly: { amount: 12000, currency: 'CNY' } }).ok, true, '大写币种按 CLI fixture 的 /i 容忍');
   assert.equal(good({ monthly: { amount: 1, currency: 'cny', interval: 'month' } }).ok, true);
+  const withTwo = {
+    id: 'a-skill', name: 'A', summary: '', repo: null, page: null,
+    free: { skill: 'a-skill' }, paid: { skill: 'a-pro' },
+    prices: { lifetime: { amount: 9900, currency: 'cny', interval: null }, monthly: { amount: 1900, currency: 'cny', interval: 'month' } },
+    category: '未分类', listed: true, license: null, free_highlights: [], pro_highlights: [], included_skills: [],
+  };
+  const removedPlan = applyProductUpdate('a-skill', { prices: { monthly: null } }, withTwo, []);
+  assert.equal(removedPlan.ok, true, '传 prices[plan]=null 应删除该方案');
+  assert.deepEqual(Object.keys(removedPlan.product.prices), ['lifetime']);
   for (const bad of [null, 'x', [], 42,
     { Bad: { amount: 1, currency: 'cny' } }, { '-x': { amount: 1, currency: 'cny' } },
-    { lifetime: null }, { lifetime: 'x' }, { lifetime: [] },
+    { lifetime: 'x' }, { lifetime: [] },
     { lifetime: { amount: 'x', currency: 'cny' } }, { lifetime: { amount: 0, currency: 'cny' } },
     { lifetime: { amount: -1, currency: 'cny' } }, { lifetime: { amount: 1.5, currency: 'cny' } },
     { lifetime: { currency: 'cny' } }, { lifetime: { amount: 1, currency: 'cn' } },
@@ -76,19 +103,55 @@ test('applyProductUpdate：prices 形状校验（方案名/amount/currency/inter
   }
 });
 
-test('applyProductUpdate：创建缺省与 CLI fixture 一致——id 取 URL 规范名、name 兜底同名、free 指向自身', () => {
+test('applyProductUpdate：创建缺省与 CLI fixture 一致——id 取 URL 规范名、name 兜底同名、free 指向自身；纯 Pro 创建默认 free=null', () => {
   const result = applyProductUpdate('new-skill', { summary: '预告。' }, null, []);
   assert.equal(result.ok, true);
   assert.deepEqual(result.product, {
     id: 'new-skill', name: 'new-skill', summary: '预告。', repo: null, page: null,
     free: { skill: 'new-skill' }, paid: null, prices: {},
+    category: '未分类', listed: true, license: null,
+    free_highlights: [], pro_highlights: [], included_skills: [],
   });
+  const purePro = applyProductUpdate('sigil-pro', { name: 'sigil-pro', paid: 'sigil-pro' }, null, []);
+  assert.equal(purePro.ok, true, '仅提供 paid 创建纯 Pro 商品时不应因默认 free===paid 撞车');
+  assert.equal(purePro.product.free, null);
+  assert.deepEqual(purePro.product.paid, { skill: 'sigil-pro' });
   const full = applyProductUpdate('new-skill', {
     name: '新技能', free: 'new-skill', paid: 'new-skill-pro',
     prices: { lifetime: { amount: 1900, currency: 'cny', interval: null } },
   }, null, []);
   assert.equal(full.product.name, '新技能');
   assert.deepEqual(full.product.paid, { skill: 'new-skill-pro' });
+});
+
+test('applyProductUpdate：二期双版本扩展字段（category/listed/license/highlights/included_skills）校验', () => {
+  const ok = applyProductUpdate('huanyu-sigil', {
+    name: 'huanyu-sigil',
+    category: '品牌与视觉',
+    listed: true,
+    license: 'MIT',
+    free_highlights: ['参数化 Logo 基因生成', '黑白裸奔几何审计'],
+    pro_highlights: ['多产品矩阵编排'],
+    included_skills: ['huanyu-sigil-audit'],
+  }, null, []);
+  assert.equal(ok.ok, true, JSON.stringify(ok));
+  assert.equal(ok.product.category, '品牌与视觉');
+  assert.equal(ok.product.listed, true);
+  assert.equal(ok.product.license, 'MIT');
+  assert.deepEqual(ok.product.free_highlights, ['参数化 Logo 基因生成', '黑白裸奔几何审计']);
+  assert.deepEqual(ok.product.pro_highlights, ['多产品矩阵编排']);
+  assert.deepEqual(ok.product.included_skills, ['huanyu-sigil-audit']);
+
+  // 非法值拒绝
+  assert.equal(applyProductUpdate('huanyu-sigil', { category: '' }, null, []).ok, false);
+  assert.equal(applyProductUpdate('huanyu-sigil', { listed: 'yes' }, null, []).ok, false);
+  assert.equal(applyProductUpdate('huanyu-sigil', { license: '' }, null, []).ok, false);
+  assert.equal(applyProductUpdate('huanyu-sigil', { license: null }, null, []).ok, true);
+  assert.equal(applyProductUpdate('huanyu-sigil', { free_highlights: Array(11).fill('x') }, null, []).ok, false);
+  assert.equal(applyProductUpdate('huanyu-sigil', { pro_highlights: ['ok\u202ebad'] }, null, []).ok, false);
+  assert.equal(applyProductUpdate('huanyu-sigil', { included_skills: ['BadName'] }, null, []).ok, false);
+  assert.equal(applyProductUpdate('huanyu-sigil', { included_skills: ['huanyu-sigil'] }, null, []).ok, false, 'included_skills 不得与自身 free/paid 重复');
+  assert.equal(applyProductUpdate('huanyu-sigil', { included_skills: ['dup', 'dup'] }, null, []).ok, false, 'included_skills 不得重复');
 });
 
 test('applyProductUpdate：合并更新只动提供的键；prices 按方案名合并、同方案覆盖', () => {

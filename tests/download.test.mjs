@@ -136,15 +136,18 @@ test('download 全矩阵：302/200 直出/402/404/400/401 + 发布字节对账 +
   assert.equal(direct.headers.get('cache-control'),'no-store');
   assert.deepEqual(Buffer.from(await direct.arrayBuffer()),v2);
 
-  // 付费 skill：匿名与带令牌都 402 inactive（CLI 展示订阅引导，属预期）
-  for (const token of [undefined,publisher]) {
+  // 付费 skill：匿名与无权益普通用户 402 inactive；发布者本人自测通道 200 直出
+  const buyer=await cliTokenOf('buyer@example.com');
+  for (const token of [undefined,buyer]) {
     const paid=await download('matrix-pro',{version:'1.0.0',token});
-    assert.equal(paid.status,402,`付费下载须 402（token=${token?'yes':'no'}）`);
+    assert.equal(paid.status,402,`未授权付费下载须 402（token=${token?'yes':'no'}）`);
     const data=await paid.json();
     assert.equal(data.error,'inactive');
     assert.equal(typeof data.message,'string');
     assert.deepEqual(Object.keys(data).sort(),['error','message']);
   }
+  const pubPaid=await download('matrix-pro',{version:'1.0.0',token:publisher});
+  assert.equal(pubPaid.status,200,'发布者本人应可 200 自测下载 paid_skill');
 
   // 未知 skill / 未知版本 → 404；format 非 tar.gz → 400；无效令牌 → 401
   assert.equal((await download('ghost-skill')).status,404);
@@ -154,10 +157,9 @@ test('download 全矩阵：302/200 直出/402/404/400/401 + 发布字节对账 +
   assert.equal((await badFormat.json()).error,'invalid_format');
   assert.equal((await download('matrix-free',{token:'hy_not-a-real-token'})).status,401);
 
-  // 孤儿（不在 catalog）匿名可下：302 → 字节一致
+  // 二期 Fail-Closed：孤儿（不在 catalog.free_skill 白名单）匿名下载一律 404，绝不泄露
   const orphan=await download('matrix-orphan');
-  assert.equal(orphan.status,302);
-  assert.deepEqual((await follow(orphan.headers.get('location'))).bytes,gz('orphan bytes'));
+  assert.equal(orphan.status,404,'未登记孤儿 release 必须 Fail-Closed 拒绝匿名下载');
 
   // yank 过滤（任务 7 端点未到，直接置位验证查找逻辑）：缺省回落未 yank、指定 yanked 404
   const sql=postgres(testUrl,{max:1});
@@ -172,6 +174,7 @@ test('download 全矩阵：302/200 直出/402/404/400/401 + 发布字节对账 +
 
 test('匿名下载限频：同 IP 60 次/分钟内放行、第 61 次 429、他 IP 不受影响',{skip},async()=>{
   const publisher=await cliTokenOf('publisher@example.com');
+  assert.equal((await putProduct('rate-skill',{name:'限频测试',free:'rate-skill'},{token:publisher})).res.status,200);
   assert.equal((await publishPackage({name:'rate-skill',version:'1.0.0',body:gz('rate'),token:publisher})).res.status,200);
   const ip='203.0.113.77';
   for (let i=0;i<60;i++){
@@ -188,6 +191,7 @@ test('匿名下载限频：同 IP 60 次/分钟内放行、第 61 次 429、他 
 
 test('blob-attest 限频与统一 404：附件端点同享滑动窗口，全部 404 同文案（security M-1）',{skip},async()=>{
   const publisher=await cliTokenOf('publisher@example.com');
+  assert.equal((await putProduct('attest-skill',{name:'附件测试',free:'attest-skill'},{token:publisher})).res.status,200);
   assert.equal((await publishPackage({name:'attest-skill',version:'1.0.0',body:gz('attest'),token:publisher})).res.status,200);
   const location=(await download('attest-skill')).headers.get('location');
   const ip='203.0.113.88';
@@ -214,6 +218,7 @@ test('blob-attest 限频与统一 404：附件端点同享滑动窗口，全部 
 
 test('download 200 直出的 read 失败包装：ENOENT → 404、其余 → 500 统一形状（不再裸抛）',{skip},async()=>{
   const publisher=await cliTokenOf('publisher@example.com');
+  assert.equal((await putProduct('wrap-skill',{name:'包装测试',free:'wrap-skill'},{token:publisher})).res.status,200);
   assert.equal((await publishPackage({name:'wrap-skill',version:'1.0.0',body:gz('wrap'),token:publisher})).res.status,200);
   const files=readdirSync(path.join(blobDir,'releases','wrap-skill'));
   assert.equal(files.length,1);

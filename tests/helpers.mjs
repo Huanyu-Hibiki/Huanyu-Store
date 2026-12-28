@@ -96,6 +96,6 @@ export async function startDevServer(databaseUrl){
 export async function resetDatabase(connectionString){
  const sql=postgres(connectionString,{max:1});
  try{
-  await sql`truncate table users,login_codes,web_sessions,cli_tokens,device_grants,products,releases restart identity cascade`;
+  await sql`truncate table users,login_codes,web_sessions,cli_tokens,device_grants,products,releases,entitlement_grants,entitlement_events,redemption_codes restart identity cascade`;
  } finally { await sql.end({timeout:5}); }
 }

@@ -18,8 +18,11 @@ const expectedColumns={
  web_sessions:['created_at','expires_at','id','token_hash','user_id'],
  cli_tokens:['created_at','id','last_used_at','revoked_at','token_hash','user_id'],
  device_grants:['client_name','created_at','device_code_hash','expires_at','interval_seconds','ip','last_poll_at','platform','status','user_code','user_id'],
- products:['created_at','free_skill','id','name','page','paid_skill','prices','repo','summary','updated_at'],
+ products:['category','created_at','free_highlights','free_skill','id','included_skills','license','listed','name','page','paid_skill','prices','pro_highlights','repo','summary','updated_at'],
  releases:['blob_path','notes','published_at','sha256','size','skill','version','yanked'],
+ entitlement_grants:['created_at','ends_at','expires_at','granted_by','grantee_email','id','note','plan','renews_at','revoked_at','source_provider','source_ref','source_type','status','target_skill','updated_at','user_id'],
+ entitlement_events:['actor_id','actor_type','event_type','expires_at','grant_id','id','idempotency_key','metadata','next_status','occurred_at','prev_status','reason'],
+ redemption_codes:['batch_id','code_hash','code_hint','created_at','created_by','duration_days','expires_at','grant_id','grant_status','id','note','plan','redeemed_at','redeemed_by','revoked_at','target_skill'],
 };
 
 test('迁移幂等：连跑两遍不报错不重放，表结构与版本记录正确',{skip},async()=>{

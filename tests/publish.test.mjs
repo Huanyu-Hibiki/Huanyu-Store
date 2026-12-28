@@ -173,7 +173,7 @@ test('publish 错误族：400 魔数非 gzip / 400 摘要不符 / 409 同版本�
   const skip=await publishPackage({name:'gate-skill',version:'2.5.0',body:gz('v3'),token:publisher});
   assert.equal(skip.res.status,200,JSON.stringify(skip.data));
 
-  const versions=(await getVersions()).data.skills['gate-skill'];
+  const versions=(await (await fetch(`${server.base}/api/store/versions`,{headers:{authorization:`Bearer ${publisher}`}})).json()).skills['gate-skill'];
   assert.deepEqual(versions.history.map((item)=>item.version),['2.5.0','1.0.0'],'失败请求不落库，成功两版降序');
 });
 
@@ -205,6 +205,7 @@ test('publish 413 too_large：4.1MB 真实 gzip 实测包（早退与流式累�
 
 test('publish 成功：响应五字段逐字过 CLI publishResponse（size=实际字节数）；假存储落盘哈希一致',{skip},async()=>{
   const publisher=await cliTokenOf('publisher@example.com');
+  assert.equal((await putProduct('ok-skill',{name:'ok-skill',free:'ok-skill'},{token:publisher})).res.status,200);
   const body=gz('real package content');
   const result=await publishPackage({name:'ok-skill',version:'1.0.0',body,notes:encodeURIComponent(NOTES),token:publisher});
   assert.equal(result.res.status,200,JSON.stringify(result.data));
@@ -232,6 +233,7 @@ test('publish 成功：响应五字段逐字过 CLI publishResponse（size=实�
 
 test('publish 两版本：history 降序、latest 正确、跳版本后回落旧版被拒',{skip},async()=>{
   const publisher=await cliTokenOf('publisher@example.com');
+  assert.equal((await putProduct('multi-skill',{name:'multi-skill',free:'multi-skill'},{token:publisher})).res.status,200);
   assert.equal((await publishPackage({name:'multi-skill',version:'0.1.0',body:gz('a'),notes:encodeURIComponent('第一版'),token:publisher})).res.status,200);
   assert.equal((await publishPackage({name:'multi-skill',version:'1.2.0',body:gz('b'),notes:encodeURIComponent('第二版'),token:publisher})).res.status,200);
   const entry=(await getVersions()).data.skills['multi-skill'];
@@ -245,22 +247,26 @@ test('publish 两版本：history 降序、latest 正确、跳版本后回落旧
   assert.equal(stale.data.error,'version_regression');
 });
 
-test('versions 与 CLI 语义对齐：catalog 名字必有条目（未发布占位）、孤儿条目可见、versions() 复刻通过',{skip},async()=>{
+test('versions 与 CLI 语义对齐：匿名隐藏孤儿、paid 隐藏 download_url；认证发布者可见孤儿',{skip},async()=>{
   const publisher=await cliTokenOf('publisher@example.com');
   assert.equal((await putProduct('shop-skill',{name:'商店商品',summary:'说明。',free:'shop-skill',paid:'shop-pro'},{token:publisher})).res.status,200);
   assert.equal((await publishPackage({name:'shop-skill',version:'1.0.0',body:gz('s'),token:publisher})).res.status,200);
-  // 孤儿版本：未入目录的 skill 也可见（CLI product 预检 known 依赖 versions[skill]）
+  assert.equal((await publishPackage({name:'shop-pro',version:'1.0.0',body:gz('p'),token:publisher})).res.status,200);
+  // 孤儿版本：匿名不可见，仅认证发布者可见（支撑 CLI product 预检）
   assert.equal((await publishPackage({name:'orphan-skill',version:'0.3.0',body:gz('o'),token:publisher})).res.status,200);
 
   const {res,data}=await getVersions();
   assert.equal(res.status,200);
   assert.equal(res.headers.get('cache-control'),'no-store','发布→查询必须即时可见');
-  // CLI versions() 同构断言：catalog（free shop-skill + paid shop-pro）每个名字必有合法条目
   const catalog=(await (await fetch(`${server.base}/api/store/catalog`)).json()).products;
   const skills=cliVersionsCheck(catalog,data);
   assert.equal(skills['shop-skill'].latest,'1.0.0');
-  assert.deepEqual(skills['shop-pro'],{latest:'0.0.0',history:[]},'未发布名字占位过 CLI 校验');
-  assert.equal(skills['orphan-skill'].latest,'0.3.0','孤儿条目对 CLI 可见（product 预检）');
+  assert.equal(skills['shop-pro'].latest,'1.0.0');
+  assert.equal(skills['shop-pro'].download_url,undefined,'paid_skill 匿名 versions 不得暴露 download_url');
+  assert.equal(skills['orphan-skill'],undefined,'孤儿条目必须对匿名隐藏');
+
+  const pubData=await (await fetch(`${server.base}/api/store/versions`,{headers:{authorization:`Bearer ${publisher}`}})).json();
+  assert.equal(pubData.skills['orphan-skill'].latest,'0.3.0','认证发布者可见孤儿（product 预检）');
 });
 
 // —— 审查修复：quality M1+security L-3 / M2 / M-1 / L-1 ——
@@ -322,7 +328,7 @@ test('并发版本单调性（quality M2）：并发发 2.0.0 与 1.5.0，恰一
       `第 ${round} 轮并发结局必须单调一致：2.0.0→${high.status} / 1.5.0→${low.status}`);
     const rejected=high.status===409?high:low;
     if (statuses.join()==='200,409') assert.equal(rejected.data.error,'version_regression');
-    const entry=(await getVersions()).data.skills[skill];
+    const entry=(await (await fetch(`${server.base}/api/store/versions`,{headers:{authorization:`Bearer ${publisher}`}})).json()).skills[skill];
     // 最终历史必须是两种合法结局之一，且永不允许「低版本排在高版本之后」的倒序
     const versions=entry.history.map((item)=>item.version);
     assert.ok(JSON.stringify(versions)==='["2.0.0","1.0.0"]'||JSON.stringify(versions)==='["2.0.0","1.5.0","1.0.0"]',
@@ -347,11 +353,13 @@ test('版本数上限（security M-1）：200 版本后再发 409 version_limit�
   assert.doesNotMatch(blocked.data.message,/请先下架/,'不得再引导用户走「下架腾额度」的无效路径');
   const allowed=await publishPackage({name:'cap2-skill',version:'0.1.0',body:gz('edge'),token:publisher});
   assert.equal(allowed.res.status,200,JSON.stringify(allowed.data));
-  assert.equal((await getVersions()).data.skills['cap2-skill'].history.length,200,'恰 200 版在库');
+  const capVersions=await (await fetch(`${server.base}/api/store/versions`,{headers:{authorization:`Bearer ${publisher}`}})).json();
+  assert.equal(capVersions.skills['cap2-skill'].history.length,200,'恰 200 版在库');
 });
 
 test('SITE_ORIGIN 规范源（security L-1）：配置后 publish.url 与 versions.download_url 一律用规范前缀',{skip},async()=>{
   const publisher=await cliTokenOf('publisher@example.com');
+  assert.equal((await putProduct('origin-skill',{name:'origin-skill',free:'origin-skill'},{token:publisher})).res.status,200);
   const result=await publishPackage({name:'origin-skill',version:'1.0.0',body:gz('o'),token:publisher});
   assert.equal(result.res.status,200);
   assert.equal(result.data.url,'https://origin.example/api/store/download/origin-skill?version=1.0.0&format=tar.gz');

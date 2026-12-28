@@ -1,35 +1,109 @@
 "use client";
-import { useState, useEffect } from "react";
-import { skills } from "../lib/skills";
-import { filterSkills, categoriesFor } from "../lib/catalog.mjs";
-import { useAccount } from "./account";
-export function Catalog() {
- const [query,setQuery]=useState(""); const [category,setCategory]=useState("全部");
- const [expanded,setExpanded]=useState(""); const [limit,setLimit]=useState(8);
- const [copied,setCopied]=useState(""); const { openSkill,notify }=useAccount();
- useEffect(() => {
-  const requested = new URLSearchParams(location.search).get("preview");
-  if (skills.some(skill => skill.listed && skill.id === requested)) {
-   // URL-derived initial state is read after hydration to keep server markup stable.
-   // eslint-disable-next-line react-hooks/set-state-in-effect
-   setExpanded(requested!);
-  }
- }, []);
- const filtered=filterSkills(skills,query,category); const categories=categoriesFor(skills);
- function reset() {setLimit(8);setExpanded("");}
- async function copy(id:string) {
-  try { const output=document.querySelector(`[data-preview="${id}"]`) as HTMLElement; await navigator.clipboard.writeText(output.innerText);setCopied(id);setTimeout(()=>setCopied(current=>current===id?"":current),2500); }
-  catch {notify("复制未完成","请选中交付稿中的文字，手动复制。");}
- }
- return <section className="skill-catalog store-catalog" id="skills" aria-labelledby="catalog-title">
- <header className="store-heading"><div><p>按需选择，投入工作。</p><h2 id="catalog-title">技能商店</h2></div><span className="store-count" role="status" aria-live="polite">{filtered.length} 项技能</span></header>
- <div className="store-toolbar"><div className="store-categories" role="group" aria-label="技能分类">{categories.map(option=><button key={option} aria-pressed={category===option} onClick={()=>{setCategory(option);reset();}}>{option}</button>)}</div><div className="store-search"><label htmlFor="skill-search">搜索技能</label><input id="skill-search" aria-label="搜索技能" type="search" value={query} onChange={e=>{setQuery(e.target.value);reset();}} placeholder="搜索名称、用途或关键词" autoComplete="off" /></div></div>
- <div className="store-products">{filtered.slice(0,limit).map(skill=><article className="store-product" key={skill.id}>
- <h3 className="product-heading"><button className="product-toggle" id={`product-toggle-${skill.id}`} aria-controls={`product-preview-${skill.id}`} aria-expanded={expanded===skill.id} onClick={()=>setExpanded(expanded===skill.id?"":skill.id)}><span className="product-name" data-glyph={skill.title.slice(0,1)}><span>{skill.title}</span><small>{skill.id}</small></span><span className="product-summary"><span>{skill.description}</span><small><span>{skill.category}</span><i aria-hidden="true">·</i><span>{skill.editions.join(" / ")}</span></small></span><span className="product-expander" aria-hidden="true">{expanded===skill.id?"−":"＋"}</span></button></h3>
- <div className="catalog-proof product-preview" id={`product-preview-${skill.id}`} aria-labelledby={`product-toggle-${skill.id}`} role="region" hidden={expanded!==skill.id}>
- <aside className="raw-copy"><span>{skill.preview.inputLabel}</span><p>{skill.preview.input}</p><small>{skill.preview.note}</small></aside><div className="proof-paper"><div data-preview={skill.id}><span className="paper-caption">{skill.preview.outputLabel}</span><h4>{skill.preview.title.join("\n")}</h4>{skill.preview.paragraphs.map((p,i)=><p key={i}>{p}</p>)}</div><div className="catalog-proof-actions"><button onClick={()=>openSkill(skill)}>版本与授权</button><button onClick={()=>copy(skill.id)}>{copied===skill.id?"已复制 ✓":"复制示例"}</button></div></div></div>
- </article>)}</div>
- {filtered.length===0&&<div className="store-empty"><h3>没有找到匹配的技能</h3><p>试试其他关键词，或清除分类筛选。</p><button onClick={()=>{setQuery("");setCategory("全部");reset();}}>清除搜索与筛选</button></div>}
- {limit<filtered.length&&<div className="store-pagination"><button onClick={()=>setLimit(limit+8)}>显示更多技能</button><span>已显示 {Math.min(limit,filtered.length)} / {filtered.length}</span></div>}
- </section>;
+import Link from "next/link";
+import { useState } from "react";
+import { categoriesFor, filterSkills } from "../lib/catalog.mjs";
+import { copyFor, useLocale } from "../lib/i18n";
+import type { StorefrontProduct } from "../lib/storefront-data";
+
+export function Catalog({ products }: { products: StorefrontProduct[] }) {
+  const { locale } = useLocale();
+  const c = copyFor(locale);
+  const t = c.catalog;
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("全部");
+  const categories = categoriesFor(products);
+  const filtered = filterSkills(products, query, category);
+
+  return (
+    <section className="catalog-section" id="skills" aria-labelledby="catalog-title">
+      <div className="catalog-head">
+        <h2 id="catalog-title">{t.heading}</h2>
+        <span className="catalog-legend">
+          <span className="meta-jade">{t.legendOss}</span>
+          <span className="meta-vermilion">{t.legendPro}</span>
+        </span>
+      </div>
+
+      <div className="store-toolbar">
+        <div className="store-categories" role="group" aria-label={t.heading}>
+          {categories.map((option) => (
+            <button
+              key={option}
+              type="button"
+              className="pill"
+              aria-pressed={category === option}
+              onClick={() => setCategory(option)}
+            >
+              {option === "全部" ? t.all : (c.categories[option] ?? option)}
+            </button>
+          ))}
+        </div>
+        <div className="store-search">
+          <input
+            aria-label={t.searchAria}
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t.searchPlaceholder}
+            autoComplete="off"
+          />
+        </div>
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="store-empty">
+          <p style={{ margin: "0 0 12px" }}>{products.length === 0 ? t.emptyStore : t.emptyFilter}</p>
+          {products.length > 0 && (
+            <button
+              type="button"
+              className="btn btn-subtle"
+              onClick={() => {
+                setQuery("");
+                setCategory("全部");
+              }}
+            >
+              {t.clearFilter}
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="hub-grid">
+          {filtered.map((product) => {
+            const badgeColor =
+              product.editionMode === "oss" ? "var(--accent-jade)" : "var(--accent-vermilion)";
+            const badgeText =
+              product.editionMode === "dual"
+                ? t.modeDual
+                : product.editionMode === "pro"
+                  ? t.modePro
+                  : t.modeOss(product.license);
+            const destLabel = product.repoSlug
+              ? `github.com/${product.repoSlug}`
+              : product.paidSkill ?? product.id;
+            const summaryText = locale === "en" && product.summaryEn ? product.summaryEn : product.summary;
+
+            return (
+              <div className="hub-item store-product" key={product.id}>
+                <Link href={product.page} className={`hub-card mode-${product.editionMode}`}>
+                  <div className="hub-card-meta">
+                    <span className="meta-pair" style={{ color: "var(--ink-muted)" }}>
+                      <span>{c.categories[product.category] ?? product.category}</span>
+                      {product.latestVersion ? <span>v{product.latestVersion}</span> : null}
+                    </span>
+                    <span style={{ color: badgeColor, fontWeight: 500 }}>{badgeText}</span>
+                  </div>
+                  <h3>{product.name}</h3>
+                  <p>{summaryText}</p>
+                  <div className="hub-card-foot">
+                    <span>{destLabel}</span>
+                    <span style={{ color: "var(--accent-vermilion)", fontWeight: 500 }}>{t.action} ↗</span>
+                  </div>
+                </Link>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
 }

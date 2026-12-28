@@ -1,8 +1,7 @@
 import { getSql } from "./db";
 import { applyProductUpdate, isCanonicalSkillName } from "./store-core.mjs";
 
-/** 目录/商品响应形状（catalog 形状，逐字过 CLI normalizeCatalog：
- *  id 非空、name 非空、free/paid 为 null 或 {skill}、prices 为对象）。 */
+/** 目录/商品响应形状（向后兼容 CLI normalizeCatalog，并携带二期双版本陈列与演进字段）。 */
 export type CatalogProduct = {
   id: string;
   name: string;
@@ -12,55 +11,111 @@ export type CatalogProduct = {
   free: { skill: string } | null;
   paid: { skill: string } | null;
   prices: Record<string, { amount: number; currency: string; interval?: string | null }>;
+  category: string;
+  listed: boolean;
+  license: string | null;
+  free_highlights: string[];
+  pro_highlights: string[];
+  included_skills: string[];
 };
 
 type ProductRow = {
-  id: string; name: string; summary: string | null; repo: string | null; page: string | null;
-  free_skill: string | null; paid_skill: string | null; prices: Record<string, unknown> | null;
+  id: string;
+  name: string;
+  summary: string | null;
+  repo: string | null;
+  page: string | null;
+  free_skill: string | null;
+  paid_skill: string | null;
+  prices: Record<string, unknown> | null;
+  category: string | null;
+  listed: boolean | null;
+  license: string | null;
+  free_highlights: string[] | null;
+  pro_highlights: string[] | null;
+  included_skills: string[] | null;
 };
+
+function asStringArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+}
 
 function toCatalog(row: ProductRow): CatalogProduct {
   return {
-    id: row.id, name: row.name, summary: row.summary ?? "", repo: row.repo, page: row.page,
+    id: row.id,
+    name: row.name,
+    summary: row.summary ?? "",
+    repo: row.repo,
+    page: row.page,
     free: row.free_skill ? { skill: row.free_skill } : null,
     paid: row.paid_skill ? { skill: row.paid_skill } : null,
     prices: (row.prices ?? {}) as CatalogProduct["prices"],
+    category: row.category ?? "未分类",
+    listed: row.listed ?? true,
+    license: row.license ?? null,
+    free_highlights: asStringArray(row.free_highlights),
+    pro_highlights: asStringArray(row.pro_highlights),
+    included_skills: asStringArray(row.included_skills),
   };
 }
 
-/** 公开目录（无鉴权）：按创建顺序稳定排列。 */
-export async function listCatalog(): Promise<CatalogProduct[]> {
+/** 公开目录（默认仅 listed=true；发布者管理视角可传 includeUnlisted=true）。 */
+export async function listCatalog(options: { includeUnlisted?: boolean } = {}): Promise<CatalogProduct[]> {
   const sql = getSql();
-  const rows = await sql<ProductRow[]>`select id, name, summary, repo, page, free_skill, paid_skill, prices
-    from products order by created_at, id`;
+  const rows = options.includeUnlisted
+    ? await sql<ProductRow[]>`select id, name, summary, repo, page, free_skill, paid_skill, prices,
+        category, listed, license, free_highlights, pro_highlights, included_skills
+        from products order by created_at, id`
+    : await sql<ProductRow[]>`select id, name, summary, repo, page, free_skill, paid_skill, prices,
+        category, listed, license, free_highlights, pro_highlights, included_skills
+        from products where listed = true order by created_at, id`;
   return rows.map(toCatalog);
+}
+
+/** 按 id / free_skill / paid_skill 任一路径查找单个商品（用于 /store/[skill] 独立商品页）。 */
+export async function findProductBySlug(
+  slug: string,
+  options: { includeUnlisted?: boolean } = {},
+): Promise<CatalogProduct | null> {
+  if (!isCanonicalSkillName(slug)) return null;
+  const sql = getSql();
+  const rows = options.includeUnlisted
+    ? await sql<ProductRow[]>`select id, name, summary, repo, page, free_skill, paid_skill, prices,
+        category, listed, license, free_highlights, pro_highlights, included_skills
+        from products where id = ${slug} or free_skill = ${slug} or paid_skill = ${slug} limit 1`
+    : await sql<ProductRow[]>`select id, name, summary, repo, page, free_skill, paid_skill, prices,
+        category, listed, license, free_highlights, pro_highlights, included_skills
+        from products where listed = true and (id = ${slug} or free_skill = ${slug} or paid_skill = ${slug}) limit 1`;
+  return rows[0] ? toCatalog(rows[0]) : null;
 }
 
 export type UpsertResult =
   | { ok: true; product: CatalogProduct }
   | { ok: false; error: "invalid_field"; message: string };
 
-// 23505 唯一冲突 → 撞名值指名：pkey 即 URL 规范名；free/paid 键撞车优先取本次提供的值，
-// 未提供时（既有值被并发占走，罕见）回落 URL 名——文案尽力精确，语义不变
 function claimedSkill(constraint: string | undefined, skill: string, fields: unknown): string {
   if (constraint === "products_free_skill_key" && typeof (fields as { free?: unknown })?.free === "string")
     return (fields as { free: string }).free;
   if (constraint === "products_paid_skill_key" && typeof (fields as { paid?: unknown })?.paid === "string")
     return (fields as { paid: string }).paid;
+  if (constraint === "products_skill_namespace_uniq") {
+    const f = fields as { free?: unknown; paid?: unknown };
+    if (typeof f?.paid === "string") return f.paid;
+    if (typeof f?.free === "string") return f.free;
+  }
   return skill;
 }
 
-/** 商品注册/合并更新：按 id/free_skill/paid_skill 任一命中即合并更新，否则以 URL 规范名创建。
- *  fields 只含调用方提供的键；整体在事务 + 全表行锁下读写（表小、写者是少数 publisher，
- *  统一锁序无死锁）——同商品并发合并不再丢失更新；创建路径不加咨询锁，
- *  并发同 id/同 skill 名双插由唯一约束兜底（23505 → 400，结果确定性见并发测试）。 */
+/** 商品注册/合并更新（深模块入口）：按 id/free_skill/paid_skill 任一命中即合并更新，
+ *  否则以 URL 规范名创建；事务首步取 advisory lock 串行化写入，消除并发创建穿窗。 */
 export async function upsertProduct(skill: string, fields: unknown): Promise<UpsertResult> {
-  // 规范名前置早退：不合法的 skill 名不触库
   if (!isCanonicalSkillName(skill)) return { ok: false, error: "invalid_field", message: "Skill 名无效。" };
   const sql = getSql();
   try {
     return await sql.begin(async (tx) => {
-      const rows = await tx<ProductRow[]>`select id, name, summary, repo, page, free_skill, paid_skill, prices
+      await tx`select pg_advisory_xact_lock(hashtext('products:write'))`;
+      const rows = await tx<ProductRow[]>`select id, name, summary, repo, page, free_skill, paid_skill, prices,
+        category, listed, license, free_highlights, pro_highlights, included_skills
         from products for update`;
       const domain = rows.map(toCatalog);
       const index = domain.findIndex((item) => item.id === skill || item.free?.skill === skill || item.paid?.skill === skill);
@@ -70,20 +125,36 @@ export async function upsertProduct(skill: string, fields: unknown): Promise<Ups
       if (!applied.ok) return applied;
       const next = applied.product;
       if (existing) {
-        await tx`update products set name = ${next.name}, summary = ${next.summary}, repo = ${next.repo},
-          page = ${next.page}, free_skill = ${next.free?.skill ?? null}, paid_skill = ${next.paid?.skill ?? null},
-          prices = ${tx.json(next.prices)}, updated_at = now() where id = ${existing.id}`;
+        await tx`update products set
+          name = ${next.name},
+          summary = ${next.summary},
+          repo = ${next.repo},
+          page = ${next.page},
+          free_skill = ${next.free?.skill ?? null},
+          paid_skill = ${next.paid?.skill ?? null},
+          prices = ${tx.json(next.prices)},
+          category = ${next.category},
+          listed = ${next.listed},
+          license = ${next.license},
+          free_highlights = ${tx.json(next.free_highlights)},
+          pro_highlights = ${tx.json(next.pro_highlights)},
+          included_skills = ${tx.json(next.included_skills)},
+          updated_at = now()
+          where id = ${existing.id}`;
       } else {
-        await tx`insert into products (id, name, summary, repo, page, free_skill, paid_skill, prices)
-          values (${next.id}, ${next.name}, ${next.summary}, ${next.repo}, ${next.page},
-            ${next.free?.skill ?? null}, ${next.paid?.skill ?? null}, ${tx.json(next.prices)})`;
+        await tx`insert into products (
+          id, name, summary, repo, page, free_skill, paid_skill, prices,
+          category, listed, license, free_highlights, pro_highlights, included_skills
+        ) values (
+          ${next.id}, ${next.name}, ${next.summary}, ${next.repo}, ${next.page},
+          ${next.free?.skill ?? null}, ${next.paid?.skill ?? null}, ${tx.json(next.prices)},
+          ${next.category}, ${next.listed}, ${next.license},
+          ${tx.json(next.free_highlights)}, ${tx.json(next.pro_highlights)}, ${tx.json(next.included_skills)}
+        )`;
       }
       return { ok: true as const, product: next };
     });
   } catch (error) {
-    // 23505 = 并发窗口里 skill 名被占走（products_pkey / products_free_skill_key / products_paid_skill_key）：
-    // 与终审同文案回 400，按约束指名撞车值，不泄内部细节。须在 begin 外捕获——事务已中止，
-    // 回调内吞错再 commit 会因 aborted 事务失败（实测 postgres.js 行为）
     const pgError = error as { code?: string; constraint_name?: string };
     if (pgError?.code === "23505") {
       const claimed = claimedSkill(pgError.constraint_name, skill, fields);
