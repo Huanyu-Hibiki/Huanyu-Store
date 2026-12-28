@@ -61,7 +61,7 @@ export function stopServer(child,port){
  });
 }
 
-/** 起 next dev（随机空闲端口；显式传入的 DATABASE_URL 优先于 .env.local），首页 200 即就绪，返回 {base, stop}。 */
+/** 起 next dev（随机空闲端口；显式传入的 DATABASE_URL 优先于 .env.local），/api/health 响应 200 或 503 即就绪（断库测试下首页 SSR 会 500，不能用首页判活），返回 {base, stop}。 */
 export async function startDevServer(databaseUrl){
  const port=await reservePort();
  const child=spawn(process.execPath,['node_modules/next/dist/bin/next','dev','--hostname','127.0.0.1','--port',String(port)],{
@@ -82,9 +82,9 @@ export async function startDevServer(databaseUrl){
    throw new Error(`dev server 提前退出:\n${Buffer.concat(output).toString()}`);
   }
   try {
-   const res=await fetch(base);
+   const res=await fetch(`${base}/api/health`);
    await res.arrayBuffer(); // 就绪探测也须消费响应体，否则连接挂起、句柄泄漏
-   if (res.ok) return {base,stop:()=>stopServer(child,port)};
+   if (res.status===200||res.status===503) return {base,stop:()=>stopServer(child,port)};
   } catch { /* 端口尚未就绪，继续轮询 */ }
   await sleep(500);
  }
