@@ -8,7 +8,7 @@ import { mailSender,SENDER_FROM } from '../lib/email.mjs';
 const mail={from:SENDER_FROM,to:'u@example.com',subject:'测试验证码',text:'你的验证码是 123456'};
 
 test('发信人显示名与地址符合规格',()=>{
- assert.equal(SENDER_FROM,'焕羽 Skills 商店 <noreply@skills.huanyu.dev>');
+ assert.equal(SENDER_FROM,'huanyu-skillhub <auth@skills.huanyu.dev>');
 });
 
 test('未配 RESEND_API_KEY → 假发送器：记录待发内容（供测试断言/本地开发查看），不发网络请求',async()=>{

@@ -31,7 +31,7 @@ export async function requestLoginCode(email: string, ip: string): Promise<Issue
     await mailSender()({
       from: SENDER_FROM,
       to: email,
-      subject: "焕羽 Skills 商店登录验证码",
+      subject: "huanyu-skillhub 登录验证码",
       text: `你的登录验证码是 ${code}，${CODE_TTL_MINUTES} 分钟内有效。若非本人操作，请忽略本邮件。`,
     });
   } catch (error) {
