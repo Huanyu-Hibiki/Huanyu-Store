@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="sigil-title">
+  <title id="sigil-title">Alley Bake Single-Ink White Awning Reverse</title>
+  <path fill="none" stroke="#FAF6F0" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round" d="M36 218 V128 A92 92 0 0 1 220 128 V218 H36 Z"/>
+  <path fill="none" stroke="#FAF6F0" stroke-width="8.5" stroke-linecap="round" d="M66 196 Q54 134 94 76"/>
+  <path fill="none" stroke="#FAF6F0" stroke-width="8.5" stroke-linecap="round" d="M190 196 Q202 134 162 76"/>
+  <path fill="#FAF6F0" d="M59 156 C46 146 46 132 58 130 C64 138 64 148 59 156 Z"/>
+  <path fill="#FAF6F0" d="M67 125 C56 113 58 99 70 98 C75 108 74 118 67 125 Z"/>
+  <path fill="#FAF6F0" d="M79 108 C76 94 84 82 95 86 C96 96 89 105 79 108 Z"/>
+  <path fill="#FAF6F0" d="M94 76 C92 62 103 54 114 60 C112 71 104 77 94 76 Z"/>
+  <path fill="#FAF6F0" d="M197 156 C210 146 210 132 198 130 C192 138 192 148 197 156 Z"/>
+  <path fill="#FAF6F0" d="M189 125 C200 113 198 99 186 98 C181 108 182 118 189 125 Z"/>
+  <path fill="#FAF6F0" d="M177 108 C180 94 172 82 161 86 C160 96 167 105 177 108 Z"/>
+  <path fill="#FAF6F0" d="M162 76 C164 62 153 54 142 60 C144 71 152 77 162 76 Z"/>
+  <path fill="none" stroke="#FAF6F0" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M108 138 C117 128 139 128 148 138 C162 138 174 152 176 172 C177 183 169 189 161 183 C151 174 141 170 128 170 C115 170 105 174 95 183 C87 189 79 183 80 172 C82 152 94 138 108 138 Z"/>
+  <path fill="none" stroke="#FAF6F0" stroke-width="8.5" stroke-linecap="round" d="M108 138 C103 151 104 162 109 172"/>
+  <path fill="none" stroke="#FAF6F0" stroke-width="8.5" stroke-linecap="round" d="M148 138 C153 151 152 162 147 172"/>
+</svg>

@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { copyFor, useLocale } from "../lib/i18n";
 import { BrandMark } from "./brand-mark";
 import { ThemeToggle } from "./theme-toggle";
@@ -12,7 +13,9 @@ export function TopBar({
   onOpenAccount?: () => void;
 }) {
   const { locale, toggleLocale } = useLocale();
+  const pathname = usePathname();
   const t = copyFor(locale).nav;
+  const isCli = pathname === "/cli";
 
   return (
     <header className="topbar tech-rule-bottom page-stage-top">
@@ -30,7 +33,7 @@ export function TopBar({
         >
           {t.collection} ↗
         </a>
-        <Link className="nav-btn" href="/cli">
+        <Link className={`nav-btn ${isCli ? "is-active" : ""}`} href="/cli" aria-current={isCli ? "page" : undefined}>
           {t.cliAuth}
         </Link>
         <button

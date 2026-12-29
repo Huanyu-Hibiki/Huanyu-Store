@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>巷口面包 app icon light</title><rect width="256" height="256" rx="57.6" fill="#FAF6F0"/><g transform="translate(43.52 43.52) scale(0.66)"><!-- Optical micro cut: +30% bolder monoline strokes & simplified 2-grain wheat framing for crisp 16px/24px rendering -->
+  <path class="sigil-primary" fill="none" stroke="#A65A38" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" d="M34 220 V128 A94 94 0 0 1 222 128 V220 H34 Z"/>
+  <!-- Simplified bold framing wheat arcs (2 plump grains per side) -->
+  <path class="sigil-accent" fill="#C88D55" d="M62 122 C52 104 60 86 76 86 C82 98 76 114 62 122 Z"/>
+  <path class="sigil-accent" fill="#C88D55" d="M88 76 C88 58 104 50 118 58 C114 72 102 78 88 76 Z"/>
+  <path class="sigil-accent" fill="#C88D55" d="M194 122 C204 104 196 86 180 86 C174 98 180 114 194 122 Z"/>
+  <path class="sigil-accent" fill="#C88D55" d="M168 76 C168 58 152 50 138 58 C142 72 154 78 168 76 Z"/>
+  <!-- Bold centered croissant with thickened terracotta contour -->
+  <path class="sigil-accent" fill="#C88D55" stroke="#A65A38" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" d="M104 134 C115 122 141 122 152 134 C168 134 182 150 184 172 C185 186 175 194 164 186 C153 175 142 170 128 170 C114 170 103 175 92 186 C81 194 71 186 72 172 C74 150 88 134 104 134 Z"/>
+  <path class="sigil-primary" fill="none" stroke="#A65A38" stroke-width="11" stroke-linecap="round" d="M104 134 C99 149 100 162 106 173"/>
+  <path class="sigil-primary" fill="none" stroke="#A65A38" stroke-width="11" stroke-linecap="round" d="M152 134 C157 149 156 162 150 173"/></g></svg>

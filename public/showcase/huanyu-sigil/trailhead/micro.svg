@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="sigil-title">
+  <title id="sigil-title">Trailhead · 野径 micro logo</title>
+  <g class="sigil-root">
+  <path class="sigil-primary" fill="#1E3F2E" fill-rule="evenodd" d="M42 18 L214 18 L230 34 L230 148 C230 194.8 184.1 225.4 128 238 C71.9 225.4 26 194.8 26 148 L26 34 Z M52.8 36 L44 44.8 L44 145.3 C44 182.74 81.8 207.22 128 217.3 C174.2 207.22 212 182.74 212 145.3 L212 44.8 L203.2 36 Z M60 132 L82 110 L94 122 L128 88 L162 122 L174 110 L196 132 L196 140 L60 140 Z"/>
+  <path class="sigil-accent" fill="#D17A22" d="M103 78 A25 25 0 0 1 153 78 Z M128 148.97 L154 194 L139 194 L128 174.95 L117 194 L102 194 Z"/>
+  </g>
+</svg>

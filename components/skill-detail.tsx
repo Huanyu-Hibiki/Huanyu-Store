@@ -2,9 +2,12 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { copyFor, useLocale } from "../lib/i18n";
+import { SIGIL_SHOWCASE_CASES } from "../lib/sigil-cases";
 import type { StorefrontProduct } from "../lib/storefront-data";
 import { AccountProvider, useAccount } from "./account";
-import { SigilSampleVisual, SurveyCorners } from "./sigil-specimen";
+import { BrandMark } from "./brand-mark";
+import { SigilShowcase } from "./sigil-showcase";
+import { SurveyCorners } from "./sigil-specimen";
 import { TopBar } from "./topbar";
 
 function formatPrice(
@@ -115,15 +118,38 @@ function SkillDetailContent({ product }: { product: StorefrontProduct }) {
             {isEntitled && <span className="status-chip vermilion">{t.unlocked}</span>}
           </div>
           {product.repo && (
-            <a className="btn-ghost" href={product.repo} target="_blank" rel="noopener noreferrer">
+            <a className="btn-ghost detail-repo-link" href={product.repo} target="_blank" rel="noopener noreferrer">
               {t.githubRepo} ↗
             </a>
           )}
         </div>
 
-        <section className="detail-header page-stage-1">
-          <h1>{product.name}</h1>
-          <p>{summaryText}</p>
+        <section className="detail-header detail-header-grid page-stage-1">
+          <div className="detail-header-copy">
+            <h1>{product.name}</h1>
+            <p>{summaryText}</p>
+          </div>
+
+          <aside className="detail-spec-ledger tech-rule-top tech-rule-bottom" aria-label={t.archiveKicker}>
+            <div className="detail-spec-top">
+              <span className="detail-spec-kicker">{t.archiveKicker}</span>
+              <BrandMark size={18} detail="micro" />
+            </div>
+            <div className="detail-spec-row">
+              <div>
+                <span>{t.archiveAudit}</span>
+                <strong className="meta-jade">99/100</strong>
+              </div>
+              <div>
+                <span>{t.archiveCases}</span>
+                <strong>{String(SIGIL_SHOWCASE_CASES.length).padStart(2, "0")}</strong>
+              </div>
+              <div>
+                <span>{t.archiveTouchpoints}</span>
+                <strong>34</strong>
+              </div>
+            </div>
+          </aside>
         </section>
 
         {/* 左右双栏开源 vs 专业授权（.survey-card 四角测绘框 + 平直语义色点） */}
@@ -224,6 +250,7 @@ function SkillDetailContent({ product }: { product: StorefrontProduct }) {
                     <li key={idx}>{point}</li>
                   ))}
                 </ul>
+                <div className="pro-contract-foot">{t.proComingFooter}</div>
               </div>
             ) : (
               <>
@@ -289,53 +316,58 @@ function SkillDetailContent({ product }: { product: StorefrontProduct }) {
           </article>
         </section>
 
-        {/* 实测交付示例：同源细线下划线 Tabs + 真实编译图形标本 */}
-        {activeSample && (
-          <section className="detail-section tech-rule-top page-stage-3">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "12px" }}>
-              <h2 style={{ fontFamily: "var(--font-serif)", fontSize: "21px", fontWeight: 500, margin: 0 }}>
-                {t.samplesTitle}
-              </h2>
-              {samples.length > 1 && (
-                <div className="underline-tabs" role="tablist" aria-label={t.samplesTitle}>
-                  {samples.map((sample, idx) => (
-                    <button
-                      key={sample.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={idx === sampleIndex}
-                      className={`underline-tab ${idx === sampleIndex ? "active" : ""}`}
-                      onClick={() => setSampleIndex(idx)}
-                    >
-                      {locale === "en" ? sample.labelEn : sample.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-            <div className="sample-grid">
-              <div>
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px", color: "var(--ink-muted)", marginBottom: "8px" }}>
-                  {locale === "en" ? activeSample.inputLabelEn : activeSample.inputLabel}
-                </div>
-                <p style={{ margin: 0, fontSize: "14px", color: "var(--ink-soft)", lineHeight: 1.7 }}>
-                  {locale === "en" ? activeSample.inputEn : activeSample.input}
-                </p>
-              </div>
-              <div className="specimen-box" style={{ padding: "18px 20px" }}>
-                <SurveyCorners />
-                {product.id === "huanyu-sigil" && (
-                  <SigilSampleVisual sampleId={activeSample.id} locale={locale} />
+        {/* 实测案例展柜：huanyu-sigil 采用方案 01（3+2 印谱展柜 × 全屏画卷检视台） */}
+        {product.id === "huanyu-sigil" ? (
+          <SigilShowcase
+            locale={locale}
+            installCmd={githubCmd ?? cliFreeCmd ?? "npx skills add Huanyu-Hibiki/huanyu-sigil --skill huanyu-sigil"}
+            onNotify={notify}
+          />
+        ) : (
+          activeSample && (
+            <section className="detail-section tech-rule-top page-stage-3">
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "12px" }}>
+                <h2 style={{ fontFamily: "var(--font-serif)", fontSize: "21px", fontWeight: 500, margin: 0 }}>
+                  {t.samplesTitle}
+                </h2>
+                {samples.length > 1 && (
+                  <div className="underline-tabs" role="tablist" aria-label={t.samplesTitle}>
+                    {samples.map((sample, idx) => (
+                      <button
+                        key={sample.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={idx === sampleIndex}
+                        className={`underline-tab ${idx === sampleIndex ? "active" : ""}`}
+                        onClick={() => setSampleIndex(idx)}
+                      >
+                        {locale === "en" ? sample.labelEn : sample.label}
+                      </button>
+                    ))}
+                  </div>
                 )}
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px", color: "var(--accent-jade)" }}>
-                  {locale === "en" ? activeSample.outputLabelEn : activeSample.outputLabel}
+              </div>
+              <div className="sample-grid">
+                <div>
+                  <div style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px", color: "var(--ink-muted)", marginBottom: "8px" }}>
+                    {locale === "en" ? activeSample.inputLabelEn : activeSample.inputLabel}
+                  </div>
+                  <p style={{ margin: 0, fontSize: "14px", color: "var(--ink-soft)", lineHeight: 1.7 }}>
+                    {locale === "en" ? activeSample.inputEn : activeSample.input}
+                  </p>
                 </div>
-                <div style={{ fontSize: "13.5px", color: "var(--ink-primary)", lineHeight: 1.65 }}>
-                  {locale === "en" ? activeSample.outputEn : activeSample.output}
+                <div className="specimen-box" style={{ padding: "18px 20px" }}>
+                  <SurveyCorners />
+                  <div style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px", color: "var(--accent-jade)" }}>
+                    {locale === "en" ? activeSample.outputLabelEn : activeSample.outputLabel}
+                  </div>
+                  <div style={{ fontSize: "13.5px", color: "var(--ink-primary)", lineHeight: 1.65 }}>
+                    {locale === "en" ? activeSample.outputEn : activeSample.output}
+                  </div>
                 </div>
               </div>
-            </div>
-          </section>
+            </section>
+          )
         )}
 
         {product.history.length > 0 && (

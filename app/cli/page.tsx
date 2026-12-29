@@ -22,6 +22,17 @@ export default function CliPage() {
   const [clientInfo, setClientInfo] = useState<{ code: string; client_name: string | null; platform: string | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [copiedLogin, setCopiedLogin] = useState(false);
+
+  async function copyLoginCmd() {
+    try {
+      await navigator.clipboard.writeText("npx github:Huanyu-Hibiki/Huanyu-CLI login");
+      setCopiedLogin(true);
+      window.setTimeout(() => setCopiedLogin(false), 2200);
+    } catch {
+      /* 忽略剪贴板受限 */
+    }
+  }
 
   useEffect(() => {
     fetch("/api/account/entitlements?optional=1", { cache: "no-store" })
@@ -111,11 +122,19 @@ export default function CliPage() {
           <span>DEVICE FLOW / RFC 8628</span>
         </div>
 
-        <div className="cli-card survey-card">
-          <SurveyCorners />
-          <div className="edition-kicker meta-vermilion">
-            <span>01 / {t.kicker}</span>
-          </div>
+        {/* RFC 8628 三段握手标尺 */}
+        <ol className="cli-steps-ruler tech-rule-bottom" aria-label="Authorization steps">
+          <li className="is-done">{t.step1}</li>
+          <li className={sessionEmail ? "is-done" : "is-current"}>{t.step2}</li>
+          <li className={sessionEmail ? "is-current" : ""}>{t.step3}</li>
+        </ol>
+
+        <div className="cli-workbench">
+          <div className="cli-card survey-card">
+            <SurveyCorners />
+            <div className="edition-kicker meta-vermilion">
+              <span>01 / {t.kicker}</span>
+            </div>
           {sessionEmail ? (
             <>
               <h1>{t.signedIn}</h1>
@@ -129,9 +148,6 @@ export default function CliPage() {
                 {clientInfo && clientInfo.code === deviceCode ? (
                   <p>{t.applicant(clientInfo.client_name, clientInfo.platform)}</p>
                 ) : null}
-                <div className="edition-note" style={{ marginTop: "10px" }}>
-                  {t.phishingGuard}
-                </div>
                 {deviceResult ? (
                   deviceResult === "approved" ? (
                     <p style={{ color: "var(--accent-jade)" }}>{t.approved}</p>
@@ -236,14 +252,6 @@ export default function CliPage() {
                   </div>
                 </form>
               )}
-              <div className="cli-hint-bar">
-                <span className="cli-hint-label">
-                  {locale === "en" ? "Terminal login command" : "终端登录命令"}
-                </span>
-                <div className="cmd-box">
-                  <code>npx github:Huanyu-Hibiki/Huanyu-CLI login</code>
-                </div>
-              </div>
             </>
           )}
           {error && (
@@ -251,8 +259,40 @@ export default function CliPage() {
               {error}
             </p>
           )}
+          </div>
+
+          <aside className="cli-side-card survey-card">
+            <SurveyCorners />
+            <div className="edition-kicker meta-jade">
+              <span>02 / {t.sideTitle}</span>
+            </div>
+            <p className="cli-side-desc">{t.sideNote}</p>
+            <div className="cmd-block-card">
+              <div className="cmd-block-head">
+                <span>{locale === "en" ? "Terminal login command" : "终端登录命令"}</span>
+                <button
+                  type="button"
+                  className={`md-copy-btn ${copiedLogin ? "copied" : ""}`}
+                  onClick={copyLoginCmd}
+                >
+                  {copiedLogin ? copyFor(locale).flagship.copied : copyFor(locale).flagship.copy}
+                </button>
+              </div>
+              <code className="cmd-block-code">npx github:Huanyu-Hibiki/Huanyu-CLI login</code>
+            </div>
+            <div className="edition-note">{t.phishingGuard}</div>
+          </aside>
         </div>
       </main>
+
+      <footer className="site-footer tech-rule-top cli-footer">
+        <span style={{ fontFamily: "var(--font-mono)" }}>
+          {copyFor(locale).footer.brand} — {copyFor(locale).footer.meta}
+        </span>
+        <Link href="/" className="btn-ghost" style={{ paddingRight: 0 }}>
+          {copyFor(locale).detail.back}
+        </Link>
+      </footer>
     </div>
   );
 }

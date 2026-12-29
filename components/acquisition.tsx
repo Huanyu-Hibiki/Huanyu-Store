@@ -35,33 +35,39 @@ export function Acquisition({ sampleSkill = "huanyu-sigil" }: { sampleSkill?: st
         <p>{t.desc}</p>
       </div>
 
-      <div className="surface-panel survey-card" style={{ padding: "20px", display: "grid", gap: "10px" }}>
+      <div className="surface-panel survey-card cli-panel-card">
         <SurveyCorners />
-        <div className="meta-line" style={{ justifyContent: "space-between", fontSize: "11.5px" }}>
+        <div className="meta-line cli-panel-head">
           <span>{t.terminalLabel}</span>
-          <span>Claude / Codex / Cursor / ZCode</span>
+          <span>{t.hostsSummary}</span>
         </div>
-        <div className="cmd-box">
-          <code>{LOGIN_CMD}</code>
-          <button
-            type="button"
-            className="cmd-copy"
-            onClick={() => copy("login", LOGIN_CMD)}
-            aria-label={copiedKey === "login" ? t.copiedLogin : t.copyLogin}
-          >
-            {copiedKey === "login" ? c.flagship.copied : c.flagship.copy}
-          </button>
+        <div className="cli-cmd-group">
+          <span className="cli-step-label">{t.stepLogin}</span>
+          <div className="cmd-box">
+            <code>{LOGIN_CMD}</code>
+            <button
+              type="button"
+              className="cmd-copy"
+              onClick={() => copy("login", LOGIN_CMD)}
+              aria-label={copiedKey === "login" ? t.copiedLogin : t.copyLogin}
+            >
+              {copiedKey === "login" ? c.flagship.copied : c.flagship.copy}
+            </button>
+          </div>
         </div>
-        <div className="cmd-box">
-          <code>{installCmd}</code>
-          <button
-            type="button"
-            className="cmd-copy"
-            onClick={() => copy("install", installCmd)}
-            aria-label={copiedKey === "install" ? t.copiedInstall : t.copyInstall}
-          >
-            {copiedKey === "install" ? c.flagship.copied : c.flagship.copy}
-          </button>
+        <div className="cli-cmd-group">
+          <span className="cli-step-label">{t.stepInstall}</span>
+          <div className="cmd-box">
+            <code>{installCmd}</code>
+            <button
+              type="button"
+              className="cmd-copy"
+              onClick={() => copy("install", installCmd)}
+              aria-label={copiedKey === "install" ? t.copiedInstall : t.copyInstall}
+            >
+              {copiedKey === "install" ? c.flagship.copied : c.flagship.copy}
+            </button>
+          </div>
         </div>
       </div>
     </section>

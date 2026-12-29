@@ -56,15 +56,33 @@ try {
   await page.getByRole('button', { name: '复制登录命令' }).click();
   await expect(page.getByRole('button', { name: '已复制登录命令' })).toBeVisible();
 
-  // 4. 独立商品页 /store/huanyu-sigil 双栏对比 + 案例切换 + 英文切换
+  // 4. 独立商品页 /store/huanyu-sigil 双栏对比 + 5 组 Logo 案例展柜 + 画卷检视台 + 英文切换
   await page.goto(`${url}/store/huanyu-sigil`, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('h1')).toHaveText('huanyu-sigil');
   await expect(page.locator('.edition-card.oss')).toBeVisible();
   await expect(page.locator('.edition-card.pro')).toBeVisible();
-  await page.getByRole('tab', { name: /案例 02：继承子体产品/ }).click();
-  await expect(page.getByText('examples/02-personal-product-pulsepad/dist/')).toBeVisible();
+  await expect(page.locator('.edition-card.oss .cmd-copy').first()).toBeVisible();
+  await expect(page.locator('.showcase-card')).toHaveCount(5);
+
+  // 点击第一个案例打开全屏宣纸画卷检视台，验证 Markdown 提示词复制、案例切换与视图切换
+  await page.locator('.showcase-card').first().click();
+  const inspector = page.locator('.sigil-inspector');
+  await expect(inspector).toBeVisible();
+  await expect(inspector.locator('#sigil-inspector-title')).toHaveText('巷口面包');
+  const mdCopyBtn = inspector.locator('.md-prompt-box .md-copy-btn');
+  await mdCopyBtn.click();
+  await expect(mdCopyBtn).toContainText('已复制');
+  const railInstallCopy = inspector.locator('.cmd-block-card .md-copy-btn');
+  await expect(railInstallCopy).toBeVisible();
+  await inspector.getByRole('button', { name: '下一个案例' }).click();
+  await expect(inspector.locator('#sigil-inspector-title')).toHaveText('野径');
+  await inspector.getByRole('tab', { name: '亮暗与触点' }).click();
+  await expect(inspector.getByText('App Icon / 浅底')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(inspector).toHaveCount(0);
+
   await page.locator('.lang-toggle').click();
-  await expect(page.getByText('Verified Delivery Examples')).toBeVisible();
+  await expect(page.getByText('Verified Logo Showcase')).toBeVisible();
   await page.locator('.lang-toggle').click();
 
   expect(errors).toEqual([]);

@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { copyFor, useLocale } from "../lib/i18n";
+import { BrandMark } from "./brand-mark";
+import { SurveyCorners } from "./sigil-specimen";
 
 export type UserEntitlementItem = {
   id: string;
@@ -294,18 +296,22 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         >
           <div
             ref={dialogRef}
-            className="auth-dialog"
+            className="auth-dialog survey-card"
             role="dialog"
             aria-modal="true"
             aria-labelledby="auth-dialog-title"
             tabIndex={-1}
           >
-            <button type="button" className="modal-close" onClick={closeAuth} aria-label={t.closeAria}>
-              ×
-            </button>
-            <span className="meta-line">
-              <span className="meta-vermilion">{t.kicker}</span>
-            </span>
+            <SurveyCorners />
+            <div className="auth-dialog-head tech-rule-bottom">
+              <div className="auth-brand-row">
+                <BrandMark size={18} detail="micro" />
+                <span className="meta-vermilion auth-kicker">01 / {t.kicker}</span>
+              </div>
+              <button type="button" className="modal-close" onClick={closeAuth} aria-label={t.closeAria}>
+                ×
+              </button>
+            </div>
             <h2 id="auth-dialog-title">{email ? t.titleAuthed : t.titleGuest}</h2>
 
             {email ? (

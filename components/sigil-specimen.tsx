@@ -22,65 +22,6 @@ const ORIGIN_PHOENIX_PRIMARY =
 const ORIGIN_PHOENIX_ACCENT =
   "M144.7 43 C144.9 46.3 146.2 52.5 145.6 54.7 C144.9 57.5 140.4 63.7 138.4 67.2 L148.9 84.1 C146.3 93.8 140 111.4 139.8 118.6 C139.6 124 144.9 137.6 146.8 144.9 C143.1 153 135.6 167.9 133.5 173.9 C132.5 176.8 131.3 185.8 131.6 188.7 C131.9 192 134.9 201.5 136.2 204.5 C137.6 207.8 142.5 215.6 145 219.9 L128.1 236.8 L110 220.9 C112.8 215.8 118.4 206.5 120 202.7 C121.4 199.1 123.5 189.3 124.9 184.1 C120.5 173.5 111.8 153.9 109.1 146.1 C108.3 143.6 107.4 135.6 107.8 133 C108.3 130.1 111.9 121.8 113.2 119.1 C116 113.6 124.3 99.9 128.6 92.4 L126.1 87.4 C124.6 87 121.8 85.9 120.6 86.1 C118.4 86.3 111.8 87.9 109.9 88.9 C108.6 89.6 106.5 92.9 105.2 94.4 L102.5 88 C104.8 83.3 107.9 73.7 110.6 71.1 C114.7 67.3 130.6 60.7 135 57.1 C137.6 54.9 142 46.9 144.7 43 Z";
 
-/** huanyu-sigil examples/01-personal-ip-huanyu 真实编译产物：modern-seal */
-function ModernSealSvg({ size, micro = false }: { size: number; micro?: boolean }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 256 256" aria-hidden="true" style={{ display: "block" }}>
-      <g transform={micro ? "translate(0 -1.28)" : "translate(0 -2.56)"}>
-        <path
-          fill="var(--brand-accent)"
-          fillRule="evenodd"
-          d={
-            micro
-              ? "M71.16 30 H184.84 A41.16 41.16 0 0 1 226 71.16 V184.84 A41.16 41.16 0 0 1 184.84 226 H71.16 A41.16 41.16 0 0 1 30 184.84 V71.16 A41.16 41.16 0 0 1 71.16 30 Z M78.95 54.34 A24.61 24.61 0 0 0 54.34 78.95 V177.05 A24.61 24.61 0 0 0 78.95 201.66 H177.05 A24.61 24.61 0 0 0 201.66 177.05 V78.95 A24.61 24.61 0 0 0 177.05 54.34 Z"
-              : "M69.2 30 H186.8 A39.2 39.2 0 0 1 226 69.2 V186.8 A39.2 39.2 0 0 1 186.8 226 H69.2 A39.2 39.2 0 0 1 30 186.8 V69.2 A39.2 39.2 0 0 1 69.2 30 Z M75.69 50.29 A25.4 25.4 0 0 0 50.29 75.69 V180.31 A25.4 25.4 0 0 0 75.69 205.71 H180.31 A25.4 25.4 0 0 0 205.71 180.31 V75.69 A25.4 25.4 0 0 0 180.31 50.29 Z"
-          }
-        />
-        <path
-          fill="var(--ink-primary)"
-          d={
-            micro
-              ? "M70.34 185.66 V128 A57.66 57.66 0 0 1 185.66 128 V185.66 H163.27 V128 A35.27 35.27 0 0 0 92.73 128 V185.66 Z M111.88 167.54 A16.12 16.12 0 1 1 144.12 167.54 A16.12 16.12 0 1 1 111.88 167.54 Z"
-              : "M68.29 187.71 V128 A59.71 59.71 0 0 1 187.71 128 V187.71 H169.04 V128 A41.04 41.04 0 0 0 86.96 128 V187.71 Z"
-          }
-        />
-        {!micro && (
-          <path
-            fill="var(--brand-accent)"
-            d="M114.56 172.27 A13.44 13.44 0 1 1 141.44 172.27 A13.44 13.44 0 1 1 114.56 172.27 Z"
-          />
-        )}
-      </g>
-    </svg>
-  );
-}
-
-/** huanyu-sigil examples/02-personal-product-pulsepad 真实编译产物：portal-frame */
-function PulsePadSvg({ size, micro = false }: { size: number; micro?: boolean }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 256 256" aria-hidden="true" style={{ display: "block" }}>
-      <g transform={micro ? "translate(0 -0.64)" : "translate(0 -1.28)"}>
-        <path
-          fill="var(--ink-primary)"
-          d={
-            micro
-              ? "M72.32 32 H183.68 A40.32 40.32 0 0 1 224 72.32 V142.91 H189.79 V86 A19.79 19.79 0 0 0 170 66.21 H86 A19.79 19.79 0 0 0 66.21 86 V170 A19.79 19.79 0 0 0 86 189.79 H183.68 V224 H72.32 A40.32 40.32 0 0 1 32 183.68 V72.32 A40.32 40.32 0 0 1 72.32 32 Z"
-              : "M70.4 32 H185.6 A38.4 38.4 0 0 1 224 70.4 V144.9 H195.49 V81.8 A21.29 21.29 0 0 0 174.2 60.51 H81.8 A21.29 21.29 0 0 0 60.51 81.8 V174.2 A21.29 21.29 0 0 0 81.8 195.49 H185.6 V224 H70.4 A38.4 38.4 0 0 1 32 185.6 V70.4 A38.4 38.4 0 0 1 70.4 32 Z"
-          }
-        />
-        <path
-          fill="var(--brand-primary)"
-          d={
-            micro
-              ? "M132.12 91.22 H146.92 A10.56 10.56 0 0 1 157.48 101.78 V162.22 A10.56 10.56 0 0 1 146.92 172.78 H132.12 A10.56 10.56 0 0 1 121.56 162.22 V101.78 A10.56 10.56 0 0 1 132.12 91.22 Z"
-              : "M132.93 87.45 H146.11 A8.38 8.38 0 0 1 154.49 95.83 V168.16 A8.38 8.38 0 0 1 146.11 176.54 H132.93 A8.38 8.38 0 0 1 124.55 168.16 V95.83 A8.38 8.38 0 0 1 132.93 87.45 Z"
-          }
-        />
-      </g>
-    </svg>
-  );
-}
-
 function OriginPhoenixSvg({ size }: { size: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 256 256" aria-hidden="true" style={{ display: "block" }}>
@@ -189,38 +130,5 @@ export function SigilFlagshipSpecimen({ locale }: { locale: Locale }) {
         <span>{isEn ? "34 touchpoints" : "34 项上线触点"}</span>
       </div>
     </aside>
-  );
-}
-
-/** 详情页实测交付示例右侧视觉切片：按案例渲染真实编译出的 SVG 交付物 */
-export function SigilSampleVisual({ sampleId, locale }: { sampleId: string; locale: Locale }) {
-  const isEn = locale === "en";
-  const isOrigin = sampleId === "01-personal-ip-huanyu";
-
-  return (
-    <div className="sample-visual-grid">
-      <div className="sample-mark-tile">
-        {isOrigin ? <ModernSealSvg size={68} /> : <PulsePadSvg size={68} />}
-        <span className="sample-mark-tag">{isOrigin ? "modern-seal" : "portal-frame"}</span>
-      </div>
-
-      <div className="sample-micro-col">
-        <div className="sample-micro-row">
-          <span className="sample-avatar-circle">
-            {isOrigin ? <ModernSealSvg size={28} micro /> : <PulsePadSvg size={28} micro />}
-          </span>
-          <span className="sample-avatar-squircle">
-            {isOrigin ? <ModernSealSvg size={28} micro /> : <PulsePadSvg size={28} micro />}
-          </span>
-          <span className="sample-micro-16">
-            {isOrigin ? <ModernSealSvg size={16} micro /> : <PulsePadSvg size={16} micro />}
-            <span>16px</span>
-          </span>
-        </div>
-        <div className="sample-token-line">
-          <span>{isOrigin ? (isEn ? "Origin / Greyscale Gate" : "母体 Origin / 灰度裸奔过审") : (isEn ? "Endorsed / Shared Ink & Radius" : "子体 Endorsed / 继承墨色与圆角")}</span>
-        </div>
-      </div>
-    </div>
   );
 }
