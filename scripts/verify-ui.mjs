@@ -82,12 +82,33 @@ try {
   // 复制 ink 后恰有一个色块显示 ✓——这是与 dev/prod 运行模式无关的重复 key 守卫
   //（下方 consoleErrors 断言里的 React 重复 key 告警只在 next dev 下输出）。
   // 再切到案例 04：其 ink 必须显示自身色值，而非上一案例遗留的 ✓（同步快照，不自动重试）。
+  // 验证 Portal + 底层 inert + Toast 层级高于检视台
+  const layerCheck = await page.evaluate(() => {
+    const insp = document.querySelector('.sigil-inspector');
+    const frame = document.querySelector('.page-frame');
+    const toast = document.querySelector('.toast');
+    return {
+      parentTag: insp?.parentElement?.tagName,
+      frameInert: frame?.hasAttribute('inert') ?? false,
+      toastZ: toast ? Number(getComputedStyle(toast).zIndex) : 0,
+      inspZ: insp ? Number(getComputedStyle(insp).zIndex) : 0,
+    };
+  });
+  expect(layerCheck.parentTag).toBe('BODY');
+  expect(layerCheck.frameInert).toBe(true);
+  expect(layerCheck.toastZ).toBeGreaterThan(layerCheck.inspZ);
+
+  // 键盘 Enter 连续切换案例不得强夺焦点回外层容器
+  const nextBtn = inspector.getByRole('button', { name: '下一个案例' });
   const expectedNames = ['野径', '山脊线', '张记五金修配', '李姐早餐铺'];
   const inkSwatch = inspector.locator('.rail-swatch-btn[title^="ink:"]');
   let copiedAt = 0;
   for (const name of expectedNames) {
-    await inspector.getByRole('button', { name: '下一个案例' }).click();
+    await nextBtn.focus();
+    await page.keyboard.press('Enter');
     await expect(inspector.locator('#sigil-inspector-title')).toHaveText(name);
+    const activeLabel = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+    expect(activeLabel).toBe('下一个案例');
     if (name === '山脊线') {
       await expect(inspector.locator('.rail-swatch-btn')).toHaveCount(4);
       copiedAt = Date.now();
@@ -102,8 +123,30 @@ try {
   }
   await inspector.getByRole('tab', { name: '亮暗与触点' }).click();
   await expect(inspector.getByText('App Icon / 浅底')).toBeVisible();
+  await expect(inspector.locator('[role="tabpanel"]')).toBeVisible();
+  await expect(inspector.getByRole('button', { name: '放大画幅' })).toBeDisabled();
+
+  await inspector.getByRole('tab', { name: '16px & 裸奔' }).click();
+  const microBg = await page.evaluate(() =>
+    getComputedStyle(document.querySelector('.lod-micro-strip')).backgroundColor,
+  );
+  expect(microBg).toBe('rgb(252, 249, 242)');
+
   await page.keyboard.press('Escape');
   await expect(inspector).toHaveCount(0);
+
+  // 玄墨模式下打开案例 03 山脊线 → 切宣纸浅底，必须保持显式浅宣纸色而非深炭黑
+  await page.locator('.theme-toggle').click();
+  await page.locator('.showcase-card').nth(2).click();
+  await expect(inspector).toBeVisible();
+  await inspector.getByRole('button', { name: '宣纸浅底' }).click();
+  const inkPaperBg = await page.evaluate(() =>
+    getComputedStyle(document.querySelector('.inspector-artboard')).backgroundColor,
+  );
+  expect(inkPaperBg).toBe('rgb(252, 249, 242)');
+  await page.keyboard.press('Escape');
+  await expect(inspector).toHaveCount(0);
+  await page.locator('.theme-toggle').click();
 
   await page.locator('.lang-toggle').click();
   await expect(page.getByText('Verified Logo Showcase')).toBeVisible();
@@ -114,13 +157,29 @@ try {
   checks.push({ viewport: 'desktop', status: 'passed' });
   await context.close();
 
-  // 5. 移动端无横向溢出
+  // 5. 移动端 390px：首页 + 商品页 + 打开画卷检视台 + /cli 步骤条竖排无横向溢出
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   const mPage = await mobile.newPage();
   await mPage.goto(url, { waitUntil: 'domcontentloaded' });
   expect(await mPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await mPage.goto(`${url}/store/huanyu-sigil`, { waitUntil: 'domcontentloaded' });
   expect(await mPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await mPage.locator('.showcase-card').first().click();
+  await expect(mPage.locator('.sigil-inspector')).toBeVisible();
+  expect(
+    await mPage.evaluate(() => {
+      const el = document.querySelector('.sigil-inspector');
+      return el ? el.scrollWidth <= el.clientWidth + 1 : false;
+    }),
+  ).toBe(true);
+  await mPage.keyboard.press('Escape');
+
+  await mPage.goto(`${url}/cli`, { waitUntil: 'domcontentloaded' });
+  expect(await mPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const cliMobileDir = await mPage.evaluate(() =>
+    getComputedStyle(document.querySelector('.cli-steps-ruler')).flexDirection,
+  );
+  expect(cliMobileDir).toBe('column');
   checks.push({ viewport: 'mobile', status: 'passed' });
   await mobile.close();
 

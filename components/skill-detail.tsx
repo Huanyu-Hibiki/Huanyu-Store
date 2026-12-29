@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { useCopyFeedback } from "../lib/client-hooks";
 import { copyFor, useLocale } from "../lib/i18n";
 import { SIGIL_SHOWCASE_CASES } from "../lib/sigil-cases";
 import type { StorefrontProduct } from "../lib/storefront-data";
@@ -49,11 +50,17 @@ function SkillDetailContent({ product }: { product: StorefrontProduct }) {
   const c = copyFor(locale);
   const t = c.detail;
   const { email, publisher, hasAllAccess, activeSkills, openAuth, redeemCode, notify, modalOpen } = useAccount();
-  const [copiedCmd, setCopiedCmd] = useState("");
   const [sampleIndex, setSampleIndex] = useState(0);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
   const [redeemInput, setRedeemInput] = useState("");
   const [redeemBusy, setRedeemBusy] = useState(false);
   const [redeemError, setRedeemError] = useState<string | null>(null);
+
+  const { copiedKey: copiedCmd, copy: copyWithFeedback } = useCopyFeedback(
+    (text: string) => notify(c.account.toastCopied, text),
+    () => notify(c.account.toastCopyFailTitle, c.account.toastCopyFailMsg),
+    2400,
+  );
 
   const isEntitled = Boolean(
     product.paidSkill && (publisher || hasAllAccess || activeSkills.includes(product.paidSkill)),
@@ -71,15 +78,8 @@ function SkillDetailContent({ product }: { product: StorefrontProduct }) {
     ? `npx github:Huanyu-Hibiki/Huanyu-CLI install ${product.paidSkill}`
     : null;
 
-  async function copy(cmd: string) {
-    try {
-      await navigator.clipboard.writeText(cmd);
-      setCopiedCmd(cmd);
-      setTimeout(() => setCopiedCmd((curr) => (curr === cmd ? "" : curr)), 2400);
-      notify(c.account.toastCopied, cmd);
-    } catch {
-      notify(c.account.toastCopyFailTitle, c.account.toastCopyFailMsg);
-    }
+  function copy(cmd: string) {
+    void copyWithFeedback(cmd, cmd);
   }
 
   async function handleInlineRedeem(e: FormEvent) {
@@ -103,7 +103,7 @@ function SkillDetailContent({ product }: { product: StorefrontProduct }) {
   const activeSample = samples[sampleIndex] ?? null;
 
   return (
-    <div className="page-frame" inert={modalOpen}>
+    <div className="page-frame" inert={modalOpen || inspectorOpen}>
       <TopBar accountEmail={email} onOpenAccount={openAuth} />
 
       <main>
@@ -124,32 +124,40 @@ function SkillDetailContent({ product }: { product: StorefrontProduct }) {
           )}
         </div>
 
-        <section className="detail-header detail-header-grid page-stage-1">
+        <section
+          className={
+            product.id === "huanyu-sigil"
+              ? "detail-header detail-header-grid page-stage-1"
+              : "detail-header page-stage-1"
+          }
+        >
           <div className="detail-header-copy">
             <h1>{product.name}</h1>
             <p>{summaryText}</p>
           </div>
 
-          <aside className="detail-spec-ledger tech-rule-top tech-rule-bottom" aria-label={t.archiveKicker}>
-            <div className="detail-spec-top">
-              <span className="detail-spec-kicker">{t.archiveKicker}</span>
-              <BrandMark size={18} detail="micro" />
-            </div>
-            <div className="detail-spec-row">
-              <div>
-                <span>{t.archiveAudit}</span>
-                <strong className="meta-jade">99/100</strong>
+          {product.id === "huanyu-sigil" && (
+            <aside className="detail-spec-ledger tech-rule-top tech-rule-bottom" aria-label={t.archiveKicker}>
+              <div className="detail-spec-top">
+                <span className="detail-spec-kicker">{t.archiveKicker}</span>
+                <BrandMark size={18} detail="micro" />
               </div>
-              <div>
-                <span>{t.archiveCases}</span>
-                <strong>{String(SIGIL_SHOWCASE_CASES.length).padStart(2, "0")}</strong>
+              <div className="detail-spec-row">
+                <div>
+                  <span>{t.archiveAudit}</span>
+                  <strong className="meta-jade">99/100</strong>
+                </div>
+                <div>
+                  <span>{t.archiveCases}</span>
+                  <strong>{String(SIGIL_SHOWCASE_CASES.length).padStart(2, "0")}</strong>
+                </div>
+                <div>
+                  <span>{t.archiveTouchpoints}</span>
+                  <strong>34</strong>
+                </div>
               </div>
-              <div>
-                <span>{t.archiveTouchpoints}</span>
-                <strong>34</strong>
-              </div>
-            </div>
-          </aside>
+            </aside>
+          )}
         </section>
 
         {/* 左右双栏开源 vs 专业授权（.survey-card 四角测绘框 + 平直语义色点） */}
@@ -316,12 +324,13 @@ function SkillDetailContent({ product }: { product: StorefrontProduct }) {
           </article>
         </section>
 
-        {/* 实测案例展柜：huanyu-sigil 采用方案 01（3+2 印谱展柜 × 全屏画卷检视台） */}
+        {/* 实测案例展柜：huanyu-sigil 采用方案 01（2+3 印谱展柜 × 全屏画卷检视台） */}
         {product.id === "huanyu-sigil" ? (
           <SigilShowcase
             locale={locale}
             installCmd={githubCmd ?? cliFreeCmd ?? "npx skills add Huanyu-Hibiki/huanyu-sigil --skill huanyu-sigil"}
             onNotify={notify}
+            onOpenChange={setInspectorOpen}
           />
         ) : (
           activeSample && (

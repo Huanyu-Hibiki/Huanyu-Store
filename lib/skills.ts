@@ -28,7 +28,7 @@ export interface EditorialSupplement {
   keywords: string[];
   summaryEn?: string;
   freeHighlightsEn?: string[];
-  preview: SkillPreview;
+  preview?: SkillPreview;
 }
 
 /** 仓内可选的富文本交付示例与英文译文补充表（按 product.id 查表）。
@@ -45,25 +45,6 @@ export const editorialSupplements: Record<string, EditorialSupplement> = {
       "Anti-AI-slop geometric audit (sigil_audit.py) and greyscale real-world stress simulator (battlefield_sim.py)",
       "Touchpoint compiler (compile_touchpoints.py): adaptive favicon, dual safe-zone avatars, CSS tokens, TSX, OG, and CLI banners",
     ],
-    preview: {
-      specimenTitle: "brand-dna.json",
-      specimenBadge: "Origin → Endorsed",
-      specimenCode: `{
-  "origin": "焕羽 / HUANYU",
-  "archetype": "modern-seal",
-  "gates": ["greyscale-truth", "16px-lod", "anti-ai-slop"],
-  "inheritance": {
-    "child": "脉笺 / PulsePad",
-    "mode": "endorsed"
-  },
-  "touchpoints": ["favicon.svg", "BrandLogo.tsx", "OG", "CLI"]
-}`,
-      specimenFooterLeft: "5 组商用实测案例",
-      specimenFooterLeftEn: "5 Verified Brand Cases",
-      specimenFooterRight: "零 CDN / Python 标准库",
-      specimenFooterRightEn: "Zero CDN / Python stdlib",
-      samples: [],
-    },
   },
 };
 

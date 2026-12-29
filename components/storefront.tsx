@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useCopyFeedback } from "../lib/client-hooks";
 import { copyFor, useLocale } from "../lib/i18n";
 import type { StorefrontProduct } from "../lib/storefront-data";
 import { AccountProvider, useAccount } from "./account";
@@ -13,18 +13,16 @@ function StoreContent({ products }: { products: StorefrontProduct[] }) {
   const { locale } = useLocale();
   const c = copyFor(locale);
   const { email, openAuth, modalOpen, notify } = useAccount();
-  const [copiedCmd, setCopiedCmd] = useState("");
   const flagship = products[0] ?? null;
 
-  async function copy(cmd: string) {
-    try {
-      await navigator.clipboard.writeText(cmd);
-      setCopiedCmd(cmd);
-      setTimeout(() => setCopiedCmd((curr) => (curr === cmd ? "" : curr)), 2400);
-      notify(c.account.toastCopied, cmd);
-    } catch {
-      notify(c.account.toastCopyFailTitle, c.account.toastCopyFailMsg);
-    }
+  const { copiedKey: copiedCmd, copy: copyWithFeedback } = useCopyFeedback(
+    (text: string) => notify(c.account.toastCopied, text),
+    () => notify(c.account.toastCopyFailTitle, c.account.toastCopyFailMsg),
+    2400,
+  );
+
+  function copy(cmd: string) {
+    void copyWithFeedback(cmd, cmd);
   }
 
   const ossInstallCmd = flagship
@@ -72,7 +70,7 @@ function StoreContent({ products }: { products: StorefrontProduct[] }) {
         {flagship && (
           <section className="surface-panel survey-card page-stage-2" aria-labelledby="flagship-title">
             <SurveyCorners />
-            <div className={flagship.preview ? "flagship-grid" : undefined}>
+            <div className={flagship.id === "huanyu-sigil" || flagship.preview ? "flagship-grid" : undefined}>
               <div className="flagship-left">
                 <div className="meta-line flagship-meta">
                   <span className="status-chip amber">{c.flagship.featured}</span>

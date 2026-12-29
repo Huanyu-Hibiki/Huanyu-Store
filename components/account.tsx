@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useBodyScrollLock } from "../lib/client-hooks";
 import { copyFor, useLocale } from "../lib/i18n";
 import { BrandMark } from "./brand-mark";
 import { SurveyCorners } from "./sigil-specimen";
@@ -139,14 +140,14 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     setError(null);
   }, []);
 
+  useBodyScrollLock(modalOpen);
+
   useEffect(() => {
     if (!modalOpen) {
       returnFocus.current?.focus();
       returnFocus.current = null;
       return;
     }
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     dialogRef.current?.focus();
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
@@ -156,7 +157,6 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     }
     document.addEventListener("keydown", onKeyDown);
     return () => {
-      document.body.style.overflow = prevOverflow;
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [modalOpen, closeAuth]);

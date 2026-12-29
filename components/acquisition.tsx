@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useCopyFeedback } from "../lib/client-hooks";
 import { copyFor, useLocale } from "../lib/i18n";
 import { useAccount } from "./account";
 import { SurveyCorners } from "./sigil-specimen";
@@ -10,20 +10,14 @@ export function Acquisition({ sampleSkill = "huanyu-sigil" }: { sampleSkill?: st
   const { locale } = useLocale();
   const c = copyFor(locale);
   const t = c.cli;
-  const [copiedKey, setCopiedKey] = useState<string>("");
   const { notify } = useAccount();
   const installCmd = `npx github:Huanyu-Hibiki/Huanyu-CLI install ${sampleSkill}`;
 
-  async function copy(key: string, text: string) {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedKey(key);
-      setTimeout(() => setCopiedKey((curr) => (curr === key ? "" : curr)), 2400);
-      notify(c.account.toastCopied, text);
-    } catch {
-      notify(c.account.toastCopyFailTitle, c.account.toastCopyFailMsg);
-    }
-  }
+  const { copiedKey, copy } = useCopyFeedback(
+    (text: string) => notify(c.account.toastCopied, text),
+    () => notify(c.account.toastCopyFailTitle, c.account.toastCopyFailMsg),
+    2400,
+  );
 
   return (
     <section className="cli-strip tech-rule-top page-stage-3" id="installation" aria-labelledby="cli-title">

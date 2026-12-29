@@ -1,7 +1,6 @@
 export interface SigilCasePalette {
   ink: string;
   accent: string;
-  accentDark: string;
   paper: string;
   darkSurface: string;
 }
@@ -23,15 +22,12 @@ export interface SigilCase {
   nameEn: string;
   category: string;
   categoryEn: string;
-  tagline: string;
-  taglineEn: string;
   summary: string;
   summaryEn: string;
   auditScore: string;
   anchors: number;
   colorsCount: number;
   strokeRatio: string;
-  gapRatio: string;
   deliverables: string[];
   deliverablesEn: string[];
   palette: SigilCasePalette;
@@ -80,8 +76,6 @@ export const SIGIL_SHOWCASE_CASES: SigilCase[] = [
     nameEn: "Alley Bake",
     category: "手工烘焙 / 社区店铺",
     categoryEn: "Artisan Bakery",
-    tagline: "巴黎街角手工烘焙 · 拱门麦穗可颂单线标",
-    taglineEn: "Warm Parisian artisan bakery · Arched monoline croissant mark",
     summary:
       "以拱门门廊定界，内收对称麦穗与几何化可颂；全圆角单线语法在牛皮纸袋油墨盖章与 16px Favicon 间保持同等清晰度。",
     summaryEn:
@@ -90,13 +84,11 @@ export const SIGIL_SHOWCASE_CASES: SigilCase[] = [
     anchors: 45,
     colorsCount: 2,
     strokeRatio: "0.080",
-    gapRatio: "0.060",
     deliverables: ["master.svg", "micro.svg (16px)", "App Icon 亮/暗", "双安全区头像", "brand-dna.json", "LOGO-DESIGN.md"],
     deliverablesEn: ["master.svg", "micro.svg (16px)", "Light/Dark App Icons", "Safe-zone Avatars", "brand-dna.json", "LOGO-DESIGN.md"],
     palette: {
       ink: "#A65A38",
       accent: "#C88D55",
-      accentDark: "#E0A96D",
       paper: "#FAF6F0",
       darkSurface: "#241B16",
     },
@@ -111,8 +103,6 @@ export const SIGIL_SHOWCASE_CASES: SigilCase[] = [
     nameEn: "Trailhead",
     category: "户外露营 / 装备徽章",
     categoryEn: "Camping & Hiking Gear",
-    tagline: "国家公园木刻盾徽 · 山脊松林与 A 型帐篷",
-    taglineEn: "National park woodcut shield · Pines, ridge & A-frame tent",
     summary:
       "去除做旧喷点与碎细松针，收敛为可丝网印刷与刺绣织章的等厚木刻矢量盾形；负形步道贯通底部，在单色黑白下结构不塌陷。",
     summaryEn:
@@ -121,13 +111,11 @@ export const SIGIL_SHOWCASE_CASES: SigilCase[] = [
     anchors: 81,
     colorsCount: 2,
     strokeRatio: "0.080",
-    gapRatio: "0.055",
     deliverables: ["master.svg", "micro.svg (16px)", "App Icon 亮/暗", "双安全区头像", "brand-dna.json", "LOGO-DESIGN.md"],
     deliverablesEn: ["master.svg", "micro.svg (16px)", "Light/Dark App Icons", "Safe-zone Avatars", "brand-dna.json", "LOGO-DESIGN.md"],
     palette: {
       ink: "#1E3F2E",
       accent: "#D17A22",
-      accentDark: "#E8943A",
       paper: "#F4ECE1",
       darkSurface: "#121C16",
     },
@@ -142,8 +130,6 @@ export const SIGIL_SHOWCASE_CASES: SigilCase[] = [
     nameEn: "Ridgeline",
     category: "机能服饰 / 极简几何",
     categoryEn: "Technical Apparel",
-    tagline: "阶跃山脊 · 极简机能单笔速升符号",
-    taglineEn: "Ascent pulse · Single-stroke geometric peak & speed chevron",
     summary:
       "仅 32 个锚点完成山峰折线与速度尖角双关；严格锁定 60° 几何倾角与微圆切角，从冲锋衣拉链头到巨幅灯箱均可零损耗缩放。",
     summaryEn:
@@ -152,13 +138,11 @@ export const SIGIL_SHOWCASE_CASES: SigilCase[] = [
     anchors: 32,
     colorsCount: 2,
     strokeRatio: "0.088",
-    gapRatio: "0.062",
     deliverables: ["master.svg", "micro.svg (16px)", "App Icon 亮/暗", "中英锁排变体", "brand-dna.json", "LOGO-DESIGN.md"],
     deliverablesEn: ["master.svg", "micro.svg (16px)", "Light/Dark App Icons", "Bilingual Lockups", "brand-dna.json", "LOGO-DESIGN.md"],
     palette: {
       ink: "#141414",
       accent: "#3A7CA5",
-      accentDark: "#5CA4CE",
       paper: "#FFFFFF",
       darkSurface: "#141414",
     },
@@ -173,8 +157,6 @@ export const SIGIL_SHOWCASE_CASES: SigilCase[] = [
     nameEn: "Zhang's Hardware",
     category: "五金修配 / 工业重塑",
     categoryEn: "Industrial Hardware Rebrand",
-    tagline: "日系包豪斯印记 · 扳手六角螺母融于「张」字",
-    taglineEn: "Neo-vintage Bauhaus chop · Wrench, hex nut & character 张",
     summary:
       "用真实 evenodd 负形把开口扳手、工业橙六角螺母与「张」字骨架锁进圆角方印；零 3D 金属渐变，在工具箱铭牌与工装围裙上极具辨识度。",
     summaryEn:
@@ -183,13 +165,11 @@ export const SIGIL_SHOWCASE_CASES: SigilCase[] = [
     anchors: 64,
     colorsCount: 2,
     strokeRatio: "0.095",
-    gapRatio: "0.060",
     deliverables: ["master.svg", "micro.svg (16px)", "App Icon 亮/暗", "招牌与围裙印版", "brand-dna.json", "LOGO-DESIGN.md"],
     deliverablesEn: ["master.svg", "micro.svg (16px)", "Light/Dark App Icons", "Signboard & Apron Plates", "brand-dna.json", "LOGO-DESIGN.md"],
     palette: {
       ink: "#2B3A4A",
       accent: "#E05A2B",
-      accentDark: "#F07446",
       paper: "#F4F1EA",
       darkSurface: "#1A232D",
     },
@@ -204,8 +184,6 @@ export const SIGIL_SHOWCASE_CASES: SigilCase[] = [
     nameEn: "Sister Li's Breakfast",
     category: "东亚轻食 / 街角品牌",
     categoryEn: "East Asian Morning Café",
-    tagline: "晨光微暖 · 一笼笑意蒸笼与朝阳负形",
-    taglineEn: "Morning warmth · Bamboo steamer basket & smiling steam sun",
     summary:
       "两层圆角竹蒸笼托起半轮暖芥末黄朝阳，三缕热气负形自然勾勒出笑眼与微笑弧线；规避琐碎竹编细线，适配环保打包盒与珐琅胸针。",
     summaryEn:
@@ -214,13 +192,11 @@ export const SIGIL_SHOWCASE_CASES: SigilCase[] = [
     anchors: 145,
     colorsCount: 2,
     strokeRatio: "0.085",
-    gapRatio: "0.055",
     deliverables: ["master.svg", "micro.svg (16px)", "App Icon 亮/暗", "双安全区头像", "brand-dna.json", "LOGO-DESIGN.md"],
     deliverablesEn: ["master.svg", "micro.svg (16px)", "Light/Dark App Icons", "Safe-zone Avatars", "brand-dna.json", "LOGO-DESIGN.md"],
     palette: {
       ink: "#C84B31",
       accent: "#E8A838",
-      accentDark: "#F2BE54",
       paper: "#FBF6EE",
       darkSurface: "#1E1714",
     },

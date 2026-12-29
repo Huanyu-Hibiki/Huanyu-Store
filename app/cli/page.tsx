@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { SurveyCorners } from "../../components/sigil-specimen";
 import { TopBar } from "../../components/topbar";
+import { useCopyFeedback } from "../../lib/client-hooks";
 import { copyFor, useLocale } from "../../lib/i18n";
 
 /** /cli：无密码邮箱验证码登录页 + 已登录态下的设备码确认卡（hy login）。 */
@@ -22,16 +23,17 @@ export default function CliPage() {
   const [clientInfo, setClientInfo] = useState<{ code: string; client_name: string | null; platform: string | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [copiedLogin, setCopiedLogin] = useState(false);
 
-  async function copyLoginCmd() {
-    try {
-      await navigator.clipboard.writeText("npx github:Huanyu-Hibiki/Huanyu-CLI login");
-      setCopiedLogin(true);
-      window.setTimeout(() => setCopiedLogin(false), 2200);
-    } catch {
-      /* 忽略剪贴板受限 */
-    }
+  const { copiedKey, copy } = useCopyFeedback(
+    undefined,
+    () => setError(copyFor(locale).account.toastCopyFailMsg),
+    2200,
+  );
+  const copiedLogin = copiedKey === "cli-login";
+
+  function copyLoginCmd() {
+    setError(null);
+    void copy("cli-login", "npx github:Huanyu-Hibiki/Huanyu-CLI login");
   }
 
   useEffect(() => {
@@ -123,10 +125,10 @@ export default function CliPage() {
         </div>
 
         {/* RFC 8628 三段握手标尺 */}
-        <ol className="cli-steps-ruler tech-rule-bottom" aria-label="Authorization steps">
+        <ol className="cli-steps-ruler tech-rule-bottom" aria-label={t.stepsAria}>
           <li className="is-done">{t.step1}</li>
           <li className={sessionEmail ? "is-done" : "is-current"}>{t.step2}</li>
-          <li className={sessionEmail ? "is-current" : ""}>{t.step3}</li>
+          <li className={deviceResult === "approved" ? "is-done" : sessionEmail ? "is-current" : ""}>{t.step3}</li>
         </ol>
 
         <div className="cli-workbench">
