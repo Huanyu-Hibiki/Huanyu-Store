@@ -4,6 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "huanyu-skillhub",
   description: "焕羽开发的 AI Agent Skills 商店。开源仓库清晰可读，专业授权经由邮箱与 hy CLI 统一装配与终身升级。",
+  manifest: "/site.webmanifest",
 };
 
 export const viewport: Viewport = {

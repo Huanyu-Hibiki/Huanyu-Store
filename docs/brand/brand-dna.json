@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "slug": "huanyu-skillhub",
+  "name": "huanyu-skillhub",
+  "name_en": "HUANYU SKILLHUB",
+  "handle": "huanyu-skillhub",
+  "tagline": "翎阵构元 · 焕羽 AI Agent Skills 商店",
+  "entity_type": "personal-product",
+  "inheritance": "family",
+  "endorsed_by": "huanyu",
+  "archetype": "custom-svg",
+  "params": {
+    "corner_ratio": 0.14,
+    "stroke_ratio": 0.085,
+    "gap_ratio": 0.06,
+    "optical_offset_y": 0.0,
+    "seal_style": "yang",
+    "motif": "arch-gate",
+    "glyph": "H",
+    "cut_angle_deg": 30,
+    "fold_angle": 30,
+    "inner_offset": 0.06,
+    "opening_ratio": 0.36,
+    "slab_count": 3,
+    "step_offset": 0.08,
+    "ear_style": "cat",
+    "expression": "calm",
+    "eye_scale": 1.0,
+    "concept": "modular-feather-matrix"
+  },
+  "palette": {
+    "ink": "#14234B",
+    "accent": "#D44522",
+    "accent_dark": "#FF6B47",
+    "paper": "#F5F0E6",
+    "dark_surface": "#111211",
+    "ink_dark": "#93B4FF"
+  },
+  "typography": {
+    "cjk_font": "Songti SC, Noto Serif CJK SC, Source Han Serif SC, Noto Serif SC, serif",
+    "latin_font": "Inter, -apple-system, BlinkMacSystemFont, PingFang SC, sans-serif",
+    "mono_font": "JetBrains Mono, SF Mono, Menlo, monospace"
+  },
+  "motion": "slit-breathe",
+  "container_style": "squircle",
+  "cliche_blacklist": [
+    "拼图块",
+    "机械齿轮",
+    "电源插头",
+    "四角星",
+    "芯片引脚",
+    "神经网络点阵",
+    "发光圆环",
+    "外挂角标加号"
+  ]
+}
