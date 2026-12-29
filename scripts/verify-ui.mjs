@@ -17,9 +17,10 @@ try {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
 
-  // 1. 首页：品牌名 huanyu-skillhub、无网址、无环宇、无中点、双主题 + 中英文切换
+  // 1. 首页：品牌名 Skillhub、无网址、无环宇、无中点、双主题 + 中英文切换
   await page.goto(url, { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('.brand-name')).toHaveText('huanyu-skillhub');
+  await expect(page.locator('.brand-name')).toHaveText('Skillhub');
+  await expect(page).toHaveTitle('SkillHub · 焕羽 AI Agent Skills 商店');
   await expect(page.locator('#flagship-title')).toHaveText('huanyu-sigil');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'paper');
   await expect(page.locator('html')).toHaveAttribute('data-locale', 'zh');
@@ -32,9 +33,11 @@ try {
   // 语言切换 zh -> en -> zh
   await page.locator('.lang-toggle').click();
   await expect(page.locator('html')).toHaveAttribute('data-locale', 'en');
+  await expect(page).toHaveTitle('SkillHub · Huanyu AI Agent Skills Store');
   await expect(page.locator('#hero-title')).toContainText('Pro');
   await page.locator('.lang-toggle').click();
   await expect(page.locator('html')).toHaveAttribute('data-locale', 'zh');
+  await expect(page).toHaveTitle('SkillHub · 焕羽 AI Agent Skills 商店');
 
   // 主题切换 paper -> ink -> paper
   await page.locator('.theme-toggle').click();

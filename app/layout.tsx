@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import { SITE_TITLE } from "../lib/site-meta";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "huanyu-skillhub",
+  title: SITE_TITLE.zh,
   description: "焕羽开发的 AI Agent Skills 商店。开源仓库清晰可读，专业授权经由邮箱与 hy CLI 统一装配与终身升级。",
   manifest: "/site.webmanifest",
 };
@@ -15,7 +16,7 @@ export const viewport: Viewport = {
 };
 
 // 首帧无闪烁主题与语言初始化脚本（与 huanyu-hub 共享 huanyu-theme 键）
-const BOOT_SCRIPT = `(function(){try{var t=localStorage.getItem('huanyu-theme');document.documentElement.dataset.theme=t==='ink'?'ink':'paper';var l=localStorage.getItem('huanyu-lang');var loc=l==='en'?'en':'zh';document.documentElement.dataset.locale=loc;document.documentElement.lang=loc==='en'?'en':'zh-CN';}catch(e){document.documentElement.dataset.theme='paper';document.documentElement.dataset.locale='zh';}})();`;
+const BOOT_SCRIPT = `(function(){try{var t=localStorage.getItem('huanyu-theme');document.documentElement.dataset.theme=t==='ink'?'ink':'paper';var l=localStorage.getItem('huanyu-lang');var loc=l==='en'?'en':'zh';document.documentElement.dataset.locale=loc;document.documentElement.lang=loc==='en'?'en':'zh-CN';document.title=loc==='en'?${JSON.stringify(SITE_TITLE.en)}:${JSON.stringify(SITE_TITLE.zh)};}catch(e){document.documentElement.dataset.theme='paper';document.documentElement.dataset.locale='zh';}})();`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

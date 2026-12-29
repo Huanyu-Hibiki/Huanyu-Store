@@ -1,5 +1,6 @@
 "use client";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import { SITE_TITLE } from "./site-meta";
 
 export type Locale = "zh" | "en";
 
@@ -21,9 +22,14 @@ function getServerLocale(): Locale {
 export function useLocale(): { locale: Locale; setLocale: (next: Locale) => void; toggleLocale: () => void } {
   const locale = useSyncExternalStore(subscribe, getDomLocale, getServerLocale);
 
+  useEffect(() => {
+    document.title = SITE_TITLE[locale];
+  }, [locale]);
+
   function setLocale(next: Locale) {
     document.documentElement.dataset.locale = next;
     document.documentElement.lang = next === "en" ? "en" : "zh-CN";
+    document.title = SITE_TITLE[next];
     try {
       localStorage.setItem("huanyu-lang", next);
     } catch {

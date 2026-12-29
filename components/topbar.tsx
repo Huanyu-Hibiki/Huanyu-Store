@@ -18,7 +18,7 @@ export function TopBar({
     <header className="topbar tech-rule-bottom">
       <Link href="/" className="brand-lockup" aria-label={t.homeAria}>
         <BrandMark size={30} />
-        <b className="brand-name">huanyu-skillhub</b>
+        <b className="brand-name">Skillhub</b>
       </Link>
 
       <nav className="topnav" aria-label="Main navigation">
