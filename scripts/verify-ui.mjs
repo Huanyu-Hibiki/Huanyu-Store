@@ -15,7 +15,11 @@ try {
   page.setDefaultTimeout(10000);
   page.setDefaultNavigationTimeout(20000);
   const errors = [];
+  const consoleErrors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
 
   // 1. 首页：品牌名 Skillhub、无网址、无环宇、无中点、双主题 + 中英文切换
   await page.goto(url, { waitUntil: 'domcontentloaded' });
@@ -74,8 +78,28 @@ try {
   await expect(mdCopyBtn).toContainText('已复制');
   const railInstallCopy = inspector.locator('.cmd-block-card .md-copy-btn');
   await expect(railInstallCopy).toBeVisible();
-  await inspector.getByRole('button', { name: '下一个案例' }).click();
-  await expect(inspector.locator('#sigil-inspector-title')).toHaveText('野径');
+  // 依次遍历全部 5 个案例。案例 03 山脊线的 ink 与 darkSurface 同为 #141414：
+  // 复制 ink 后恰有一个色块显示 ✓——这是与 dev/prod 运行模式无关的重复 key 守卫
+  //（下方 consoleErrors 断言里的 React 重复 key 告警只在 next dev 下输出）。
+  // 再切到案例 04：其 ink 必须显示自身色值，而非上一案例遗留的 ✓（同步快照，不自动重试）。
+  const expectedNames = ['野径', '山脊线', '张记五金修配', '李姐早餐铺'];
+  const inkSwatch = inspector.locator('.rail-swatch-btn[title^="ink:"]');
+  let copiedAt = 0;
+  for (const name of expectedNames) {
+    await inspector.getByRole('button', { name: '下一个案例' }).click();
+    await expect(inspector.locator('#sigil-inspector-title')).toHaveText(name);
+    if (name === '山脊线') {
+      await expect(inspector.locator('.rail-swatch-btn')).toHaveCount(4);
+      copiedAt = Date.now();
+      await inkSwatch.click();
+      await expect(inspector.locator('.rail-swatch-btn span', { hasText: '✓' })).toHaveCount(1);
+    }
+    if (name === '张记五金修配') {
+      const span = await inkSwatch.locator('span').textContent();
+      expect(Date.now() - copiedAt, '须在 2200ms 复制窗口内快照，否则断言空洞').toBeLessThan(2000);
+      expect(span, '切换案例后不得显示上一案例遗留的 ✓').toBe('#2B3A4A');
+    }
+  }
   await inspector.getByRole('tab', { name: '亮暗与触点' }).click();
   await expect(inspector.getByText('App Icon / 浅底')).toBeVisible();
   await page.keyboard.press('Escape');
@@ -86,6 +110,7 @@ try {
   await page.locator('.lang-toggle').click();
 
   expect(errors).toEqual([]);
+  expect(consoleErrors).toEqual([]);
   checks.push({ viewport: 'desktop', status: 'passed' });
   await context.close();
 

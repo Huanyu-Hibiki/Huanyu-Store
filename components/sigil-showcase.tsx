@@ -483,21 +483,22 @@ export function SigilShowcase({ locale, installCmd, onNotify }: SigilShowcasePro
                 <span>stroke {activeCase.strokeRatio}</span>
               </div>
               <div className="rail-swatches">
+                {/* copy-id 带案例 id：切换案例后上一案例的 ✓ 与其 2200ms 定时器都不得泄漏到新案例的同名色块 */}
                 {[
-                  activeCase.palette.ink,
-                  activeCase.palette.accent,
-                  activeCase.palette.paper,
-                  activeCase.palette.darkSurface,
-                ].map((hex) => (
+                  { role: "ink", hex: activeCase.palette.ink },
+                  { role: "accent", hex: activeCase.palette.accent },
+                  { role: "paper", hex: activeCase.palette.paper },
+                  { role: "darkSurface", hex: activeCase.palette.darkSurface },
+                ].map(({ role, hex }) => (
                   <button
-                    key={hex}
+                    key={role}
                     type="button"
                     className="rail-swatch-btn"
-                    onClick={() => handleCopy(`hex-${hex}`, hex, isEn ? "Copied color hex" : "已复制色值")}
-                    title={hex}
+                    onClick={() => handleCopy(`hex-${activeCase.id}-${role}`, hex, isEn ? "Copied color hex" : "已复制色值")}
+                    title={`${role}: ${hex}`}
                   >
                     <i style={{ background: hex }} />
-                    <span>{copiedKey === `hex-${hex}` ? "✓" : hex}</span>
+                    <span>{copiedKey === `hex-${activeCase.id}-${role}` ? "✓" : hex}</span>
                   </button>
                 ))}
               </div>
