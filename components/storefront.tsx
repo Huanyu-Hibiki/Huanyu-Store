@@ -52,7 +52,7 @@ function StoreContent({ products }: { products: StorefrontProduct[] }) {
       <TopBar accountEmail={email} onOpenAccount={openAuth} />
 
       <main>
-        <section className="hero hero-grid" aria-labelledby="hero-title">
+        <section className="hero hero-grid page-stage-1" aria-labelledby="hero-title">
           <div className="hero-copy">
             <div className="hero-kicker">{c.hero.kicker}</div>
             <h1 id="hero-title">
@@ -70,7 +70,7 @@ function StoreContent({ products }: { products: StorefrontProduct[] }) {
 
         {/* 展厅主视觉：首发旗舰 .survey-card 四角测绘展陈台 */}
         {flagship && (
-          <section className="surface-panel survey-card" aria-labelledby="flagship-title">
+          <section className="surface-panel survey-card page-stage-2" aria-labelledby="flagship-title">
             <SurveyCorners />
             <div className={flagship.preview ? "flagship-grid" : undefined}>
               <div className="flagship-left">

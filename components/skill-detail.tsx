@@ -121,14 +121,14 @@ function SkillDetailContent({ product }: { product: StorefrontProduct }) {
           )}
         </div>
 
-        <section className="detail-header">
+        <section className="detail-header page-stage-1">
           <h1>{product.name}</h1>
           <p>{summaryText}</p>
         </section>
 
         {/* 左右双栏开源 vs 专业授权（.survey-card 四角测绘框 + 平直语义色点） */}
         <section
-          className={product.paidSkill ? "dual-columns" : "dual-columns asymmetric"}
+          className={product.paidSkill ? "dual-columns page-stage-2" : "dual-columns asymmetric page-stage-2"}
           aria-label={c.catalog.action}
         >
           <article className="edition-card survey-card oss">
@@ -291,7 +291,7 @@ function SkillDetailContent({ product }: { product: StorefrontProduct }) {
 
         {/* 实测交付示例：同源细线下划线 Tabs + 真实编译图形标本 */}
         {activeSample && (
-          <section className="detail-section tech-rule-top">
+          <section className="detail-section tech-rule-top page-stage-3">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "12px" }}>
               <h2 style={{ fontFamily: "var(--font-serif)", fontSize: "21px", fontWeight: 500, margin: 0 }}>
                 {t.samplesTitle}

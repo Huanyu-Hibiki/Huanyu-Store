@@ -15,7 +15,7 @@ export function TopBar({
   const t = copyFor(locale).nav;
 
   return (
-    <header className="topbar tech-rule-bottom">
+    <header className="topbar tech-rule-bottom page-stage-top">
       <Link href="/" className="brand-lockup" aria-label={t.homeAria}>
         <BrandMark size={30} />
         <b className="brand-name">Skillhub</b>

@@ -2,7 +2,7 @@
 import type { Locale } from "../lib/i18n";
 import { BrandMark } from "./brand-mark";
 
-/** huanyu-hub 同源四角 L 形测绘角标（纯静态装饰元素，零交互拦截） */
+/** huanyu-hub 同源四角 L 形测绘角标 + 悬停单次光学扫描微光（零交互拦截） */
 export function SurveyCorners() {
   return (
     <>
@@ -10,6 +10,7 @@ export function SurveyCorners() {
       <span aria-hidden="true" className="survey-corner tr" />
       <span aria-hidden="true" className="survey-corner bl" />
       <span aria-hidden="true" className="survey-corner br" />
+      <span aria-hidden="true" className="survey-scan-sheen" />
     </>
   );
 }

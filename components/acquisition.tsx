@@ -26,7 +26,7 @@ export function Acquisition({ sampleSkill = "huanyu-sigil" }: { sampleSkill?: st
   }
 
   return (
-    <section className="cli-strip tech-rule-top" id="installation" aria-labelledby="cli-title">
+    <section className="cli-strip tech-rule-top page-stage-3" id="installation" aria-labelledby="cli-title">
       <div>
         <div className="meta-line">
           <span>{t.kicker}</span>

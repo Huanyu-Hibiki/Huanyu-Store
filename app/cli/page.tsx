@@ -1,5 +1,7 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import { SurveyCorners } from "../../components/sigil-specimen";
 import { TopBar } from "../../components/topbar";
 import { copyFor, useLocale } from "../../lib/i18n";
 
@@ -101,14 +103,22 @@ export default function CliPage() {
   return (
     <div className="page-frame">
       <TopBar accountEmail={sessionEmail} />
-      <main className="cli-shell">
-        <div className="cli-card">
-          <div className="meta-line">
-            <span className="meta-vermilion">{t.kicker}</span>
+      <main className="cli-shell page-stage-1">
+        <div className="cli-breadcrumb">
+          <Link href="/" className="btn-ghost" style={{ paddingLeft: 0 }}>
+            {copyFor(locale).detail.back}
+          </Link>
+          <span>DEVICE FLOW / RFC 8628</span>
+        </div>
+
+        <div className="cli-card survey-card">
+          <SurveyCorners />
+          <div className="edition-kicker meta-vermilion">
+            <span>01 / {t.kicker}</span>
           </div>
           {sessionEmail ? (
             <>
-              <h2>{t.signedIn}</h2>
+              <h1>{t.signedIn}</h1>
               <p className="cli-email">{sessionEmail}</p>
               <div className="cli-device-slot">
                 <h3>{t.deviceTitle}</h3>
@@ -119,7 +129,9 @@ export default function CliPage() {
                 {clientInfo && clientInfo.code === deviceCode ? (
                   <p>{t.applicant(clientInfo.client_name, clientInfo.platform)}</p>
                 ) : null}
-                <p>{t.phishingGuard}</p>
+                <div className="edition-note" style={{ marginTop: "10px" }}>
+                  {t.phishingGuard}
+                </div>
                 {deviceResult ? (
                   deviceResult === "approved" ? (
                     <p style={{ color: "var(--accent-jade)" }}>{t.approved}</p>
@@ -164,7 +176,7 @@ export default function CliPage() {
             </>
           ) : (
             <>
-              <h2>{t.guestTitle}</h2>
+              <h1>{t.guestTitle}</h1>
               <p className="cli-description">{t.guestDesc}</p>
               {stage === "email" ? (
                 <form onSubmit={sendCode}>
@@ -224,6 +236,14 @@ export default function CliPage() {
                   </div>
                 </form>
               )}
+              <div className="cli-hint-bar">
+                <span className="cli-hint-label">
+                  {locale === "en" ? "Terminal login command" : "终端登录命令"}
+                </span>
+                <div className="cmd-box">
+                  <code>npx github:Huanyu-Hibiki/Huanyu-CLI login</code>
+                </div>
+              </div>
             </>
           )}
           {error && (
