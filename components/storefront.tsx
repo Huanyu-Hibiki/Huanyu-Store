@@ -6,6 +6,7 @@ import type { StorefrontProduct } from "../lib/storefront-data";
 import { AccountProvider, useAccount } from "./account";
 import { Acquisition } from "./acquisition";
 import { Catalog } from "./catalog";
+import { HeroSurveyDial, SigilFlagshipSpecimen, SurveyCorners } from "./sigil-specimen";
 import { TopBar } from "./topbar";
 
 function StoreContent({ products }: { products: StorefrontProduct[] }) {
@@ -51,26 +52,31 @@ function StoreContent({ products }: { products: StorefrontProduct[] }) {
       <TopBar accountEmail={email} onOpenAccount={openAuth} />
 
       <main>
-        <section className="hero" aria-labelledby="hero-title">
-          <h1 id="hero-title">
-            {c.hero.titleLead}
-            <em>{c.hero.titleAccent}</em>
-            {c.hero.titleTail}
-          </h1>
-          <p>{c.hero.desc}</p>
-          <div className="hero-meta">
-            <code>npx github:Huanyu-Hibiki/Huanyu-CLI</code>
-            <span className="meta-jade">{c.hero.countLabel(products.length)}</span>
+        <section className="hero hero-grid" aria-labelledby="hero-title">
+          <div className="hero-copy">
+            <div className="hero-kicker">{c.hero.kicker}</div>
+            <h1 id="hero-title">
+              <span className="hero-line">{c.hero.titleLead}</span>
+              <span className="hero-line">
+                <em>{c.hero.titleAccent}</em>
+                {c.hero.titleTail}
+              </span>
+            </h1>
+            <p>{c.hero.desc}</p>
           </div>
+
+          <HeroSurveyDial count={products.length} locale={locale} />
         </section>
 
-        {/* 展厅主视觉：首发旗舰无框宣纸面块（用块不用框，去胶囊堆砌） */}
+        {/* 展厅主视觉：首发旗舰 .survey-card 四角测绘展陈台 */}
         {flagship && (
-          <section className="surface-panel" aria-labelledby="flagship-title">
+          <section className="surface-panel survey-card" aria-labelledby="flagship-title">
+            <SurveyCorners />
             <div className={flagship.preview ? "flagship-grid" : undefined}>
               <div className="flagship-left">
-                <div className="meta-line">
-                  <span className="meta-amber">{c.flagship.featured}</span>
+                <div className="meta-line flagship-meta">
+                  <span className="status-chip amber">{c.flagship.featured}</span>
+                  <span>NO.01</span>
                   {flagship.freeSkill && (
                     <span className="meta-jade">{c.flagship.openSource(flagship.license)}</span>
                   )}
@@ -120,22 +126,26 @@ function StoreContent({ products }: { products: StorefrontProduct[] }) {
                 </div>
               </div>
 
-              {flagship.preview && (
-                <aside className="specimen-box" aria-label={flagship.preview.specimenTitle}>
-                  <div className="specimen-head">
-                    <span>{flagship.preview.specimenTitle}</span>
-                    <span>{flagship.preview.specimenBadge}</span>
-                  </div>
-                  <pre className="specimen-code">{flagship.preview.specimenCode}</pre>
-                  <div className="specimen-foot">
-                    <span>
-                      {locale === "en" ? flagship.preview.specimenFooterLeftEn : flagship.preview.specimenFooterLeft}
-                    </span>
-                    <span className="meta-jade">
-                      {locale === "en" ? flagship.preview.specimenFooterRightEn : flagship.preview.specimenFooterRight}
-                    </span>
-                  </div>
-                </aside>
+              {flagship.id === "huanyu-sigil" ? (
+                <SigilFlagshipSpecimen locale={locale} />
+              ) : (
+                flagship.preview && (
+                  <aside className="specimen-box" aria-label={flagship.preview.specimenTitle}>
+                    <div className="specimen-head">
+                      <span>{flagship.preview.specimenTitle}</span>
+                      <span>{flagship.preview.specimenBadge}</span>
+                    </div>
+                    <pre className="specimen-code">{flagship.preview.specimenCode}</pre>
+                    <div className="specimen-foot">
+                      <span>
+                        {locale === "en" ? flagship.preview.specimenFooterLeftEn : flagship.preview.specimenFooterLeft}
+                      </span>
+                      <span className="meta-jade">
+                        {locale === "en" ? flagship.preview.specimenFooterRightEn : flagship.preview.specimenFooterRight}
+                      </span>
+                    </div>
+                  </aside>
+                )
               )}
             </div>
           </section>

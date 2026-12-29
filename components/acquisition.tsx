@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { copyFor, useLocale } from "../lib/i18n";
 import { useAccount } from "./account";
+import { SurveyCorners } from "./sigil-specimen";
 
 const LOGIN_CMD = "npx github:Huanyu-Hibiki/Huanyu-CLI login";
 
@@ -34,7 +35,8 @@ export function Acquisition({ sampleSkill = "huanyu-sigil" }: { sampleSkill?: st
         <p>{t.desc}</p>
       </div>
 
-      <div className="surface-panel" style={{ padding: "20px", display: "grid", gap: "10px" }}>
+      <div className="surface-panel survey-card" style={{ padding: "20px", display: "grid", gap: "10px" }}>
+        <SurveyCorners />
         <div className="meta-line" style={{ justifyContent: "space-between", fontSize: "11.5px" }}>
           <span>{t.terminalLabel}</span>
           <span>Claude / Codex / Cursor / ZCode</span>

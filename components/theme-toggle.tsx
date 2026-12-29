@@ -43,7 +43,11 @@ export function ThemeToggle() {
       onClick={toggle}
       aria-label={isPaper ? t.themeToInkAria : t.themeToPaperAria}
     >
-      {isPaper ? t.themeToInk : t.themeToPaper}
+      <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" className="theme-icon">
+        <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="1.4" />
+        <path d={isPaper ? "M8 2 A6 6 0 0 1 8 14 Z" : "M8 2 A6 6 0 0 0 8 14 Z"} fill="currentColor" />
+      </svg>
+      <span>{isPaper ? t.themeToInk : t.themeToPaper}</span>
     </button>
   );
 }

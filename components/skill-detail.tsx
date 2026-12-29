@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { copyFor, useLocale } from "../lib/i18n";
 import type { StorefrontProduct } from "../lib/storefront-data";
 import { AccountProvider, useAccount } from "./account";
+import { SigilSampleVisual, SurveyCorners } from "./sigil-specimen";
 import { TopBar } from "./topbar";
 
 function formatPrice(
@@ -24,6 +25,20 @@ function formatPrice(
   const value = (spec.amount / 100).toFixed(spec.amount % 100 === 0 ? 0 : 2);
   const caption = plan === "lifetime" || !spec.interval ? lifetimeText : intervalText(spec.interval);
   return { amountText: `${symbol}${value}`, caption };
+}
+
+/** 将亮点条中的括号脚本名（如（dna_forge.py））弱化为轻量等宽尾注，降低阅读压迫感 */
+function renderHighlightText(text: string) {
+  const parts = text.split(/([（(][A-Za-z0-9_.-]+\.[a-z]+[）)])/g);
+  return parts.map((part, idx) =>
+    /^[（(][A-Za-z0-9_.-]+\.[a-z]+[）)]$/.test(part) ? (
+      <code key={idx} className="highlight-code-hint">
+        {part.slice(1, -1)}
+      </code>
+    ) : (
+      <span key={idx}>{part}</span>
+    ),
+  );
 }
 
 function SkillDetailContent({ product }: { product: StorefrontProduct }) {
@@ -111,16 +126,17 @@ function SkillDetailContent({ product }: { product: StorefrontProduct }) {
           <p>{summaryText}</p>
         </section>
 
-        {/* 左右双栏开源 vs 专业授权（去外框套娃，顶色线 + 微明度面块） */}
+        {/* 左右双栏开源 vs 专业授权（.survey-card 四角测绘框 + 平直语义色点） */}
         <section
           className={product.paidSkill ? "dual-columns" : "dual-columns asymmetric"}
           aria-label={c.catalog.action}
         >
-          <article className="edition-card oss">
+          <article className="edition-card survey-card oss">
+            <SurveyCorners />
             <div className="edition-head">
               <div>
-                <div className="meta-line">
-                  <span className="meta-jade">{t.ossLabel}</span>
+                <div className="edition-kicker meta-jade">
+                  <span>01 / {t.ossLabel}</span>
                 </div>
                 <h2>{product.freeSkill ?? "—"}</h2>
               </div>
@@ -137,7 +153,9 @@ function SkillDetailContent({ product }: { product: StorefrontProduct }) {
                 {freePoints.length > 0 && (
                   <ul className="check-list oss">
                     {freePoints.map((item, idx) => (
-                      <li key={`${idx}-${item}`}>{item}</li>
+                      <li key={`${idx}-${item}`}>
+                        <span>{renderHighlightText(item)}</span>
+                      </li>
                     ))}
                   </ul>
                 )}
@@ -178,11 +196,12 @@ function SkillDetailContent({ product }: { product: StorefrontProduct }) {
             )}
           </article>
 
-          <article className="edition-card pro">
+          <article className="edition-card survey-card pro">
+            <SurveyCorners />
             <div className="edition-head">
               <div>
-                <div className="meta-line">
-                  <span className="meta-vermilion">{t.proLabel}</span>
+                <div className="edition-kicker meta-vermilion">
+                  <span>02 / {t.proLabel}</span>
                 </div>
                 <h2>{product.paidSkill ?? `${product.id}-pro`}</h2>
               </div>
@@ -195,9 +214,16 @@ function SkillDetailContent({ product }: { product: StorefrontProduct }) {
             </div>
 
             {!product.paidSkill ? (
-              <div className="edition-note" style={{ marginTop: "4px" }}>
-                <strong>{t.proComingTitle}</strong>
-                {t.proComingBody(product.name, product.license)}
+              <div className="pro-contract-stack">
+                <div className="edition-note">
+                  <strong>{t.proComingTitle}</strong>
+                  {t.proComingBody(product.name, product.license)}
+                </div>
+                <ul className="check-list pro pro-contract-list">
+                  {t.proComingPoints.map((point, idx) => (
+                    <li key={idx}>{point}</li>
+                  ))}
+                </ul>
               </div>
             ) : (
               <>
@@ -263,20 +289,22 @@ function SkillDetailContent({ product }: { product: StorefrontProduct }) {
           </article>
         </section>
 
-        {/* 实测交付示例：用顶线+留白分组，不套第三块外框 */}
+        {/* 实测交付示例：同源细线下划线 Tabs + 真实编译图形标本 */}
         {activeSample && (
           <section className="detail-section tech-rule-top">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "12px" }}>
               <h2 style={{ fontFamily: "var(--font-serif)", fontSize: "21px", fontWeight: 500, margin: 0 }}>
                 {t.samplesTitle}
               </h2>
               {samples.length > 1 && (
-                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                <div className="underline-tabs" role="tablist" aria-label={t.samplesTitle}>
                   {samples.map((sample, idx) => (
                     <button
                       key={sample.id}
                       type="button"
-                      className={`pill ${idx === sampleIndex ? "active" : ""}`}
+                      role="tab"
+                      aria-selected={idx === sampleIndex}
+                      className={`underline-tab ${idx === sampleIndex ? "active" : ""}`}
                       onClick={() => setSampleIndex(idx)}
                     >
                       {locale === "en" ? sample.labelEn : sample.label}
@@ -294,7 +322,11 @@ function SkillDetailContent({ product }: { product: StorefrontProduct }) {
                   {locale === "en" ? activeSample.inputEn : activeSample.input}
                 </p>
               </div>
-              <div className="specimen-box" style={{ padding: "16px 18px" }}>
+              <div className="specimen-box" style={{ padding: "18px 20px" }}>
+                <SurveyCorners />
+                {product.id === "huanyu-sigil" && (
+                  <SigilSampleVisual sampleId={activeSample.id} locale={locale} />
+                )}
                 <div style={{ fontFamily: "var(--font-mono)", fontSize: "11.5px", color: "var(--accent-jade)" }}>
                   {locale === "en" ? activeSample.outputLabelEn : activeSample.outputLabel}
                 </div>

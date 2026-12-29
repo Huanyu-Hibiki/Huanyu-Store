@@ -42,12 +42,13 @@ export function TopBar({
           {t.langSwitch}
         </button>
         <ThemeToggle />
-        {onOpenAccount && (
-          <button type="button" className="nav-btn nav-btn-account" onClick={onOpenAccount}>
-            <span>{accountEmail ? accountEmail.split("@")[0] : t.signIn}</span>
-          </button>
-        )}
       </nav>
+
+      {onOpenAccount && (
+        <button type="button" className="nav-btn nav-btn-account" onClick={onOpenAccount}>
+          <span>{accountEmail ? accountEmail.split("@")[0] : t.signIn}</span>
+        </button>
+      )}
     </header>
   );
 }

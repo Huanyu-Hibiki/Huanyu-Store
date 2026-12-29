@@ -61,7 +61,8 @@ export function copyFor(locale: Locale) {
         homeAria: "huanyu-skillhub home",
       },
       hero: {
-        titleLead: "Open source to read and adapt, ",
+        kicker: "HUANYU STUDIO / AI AGENT SKILLS",
+        titleLead: "Open source to read and adapt,",
         titleAccent: "Pro",
         titleTail: " ready to ship.",
         desc: "Every skill lives in its own open-source repository with clear boundaries. Install open editions freely, or unlock closed-source Pro builds via email and the hy CLI.",
@@ -104,7 +105,7 @@ export function copyFor(locale: Locale) {
         copiedInstall: "Copied install command",
       },
       footer: {
-        brand: "huanyu-skillhub",
+        brand: "Skillhub",
         meta: "Independent craft & maintenance",
         myAccess: "My Licenses",
         backTop: "Back to top",
@@ -119,13 +120,17 @@ export function copyFor(locale: Locale) {
         noOss: "This skill is currently distributed as a closed-source Pro edition only.",
         methodGithub: "Option 1: GitHub / skills CLI",
         methodCliHosted: "Option 2: Huanyu CLI (no login, unified updates)",
-        methodCliPending: "Option 2: Huanyu CLI (available once store tarball is published)",
+        methodCliPending: "Option 2: Huanyu CLI (unified updates & sync)",
         deferNote: (paid: string) =>
           `Coexistence: OSS SKILL.md declares "Defers to ${paid} when installed." Installing Pro via hy automatically backs up and removes the open copy in the same host.`,
         proLabel: "Pro Edition (Closed Superset)",
-        proComingTitle: "Current status:",
+        proComingTitle: "Current status: ",
         proComingBody: (name: string, lic: string | null) =>
           `${name} is currently offered in full as an open-source (${lic ?? "OSS"}) release. Use the open edition on the left directly; once a closed-source Pro edition launches, highlights and redemption will appear here automatically.`,
+        proComingPoints: [
+          "Full capabilities are open today with zero login required",
+          "Future Pro superset upgrades atomically via hy CLI without breaking local configs",
+        ],
         proDefaultPoints: [
           "Complete superset of the open edition, self-contained and automatically replacing the OSS copy on install",
           "Delivered over private verified storage with automatic syncing across 9 supported Agent hosts",
@@ -234,6 +239,7 @@ export function copyFor(locale: Locale) {
       homeAria: "huanyu-skillhub 首页",
     },
     hero: {
+      kicker: "焕羽造物 / AI AGENT SKILLS",
       titleLead: "开源可读可改，",
       titleAccent: "专业版",
       titleTail: "即装即用。",
@@ -277,7 +283,7 @@ export function copyFor(locale: Locale) {
       copiedInstall: "已复制安装命令",
     },
     footer: {
-      brand: "huanyu-skillhub",
+      brand: "Skillhub",
       meta: "焕羽独立开发与维护",
       myAccess: "我的授权",
       backTop: "回到顶部",
@@ -292,13 +298,17 @@ export function copyFor(locale: Locale) {
       noOss: "本商品目前仅提供闭源专业授权版。",
       methodGithub: "方式 1：GitHub / skills CLI",
       methodCliHosted: "方式 2：焕羽 CLI（免登录，统一版本检查）",
-      methodCliPending: "方式 2：焕羽 CLI（发布托管包后可用）",
+      methodCliPending: "方式 2：焕羽 CLI（统一版本与跨宿主同步）",
       deferNote: (paid: string) =>
         `共存约定：开源版 SKILL.md 声明 Defers to ${paid} when installed；安装专业版时 CLI 自动备份并移除同宿主下的开源版。`,
       proLabel: "专业授权（闭源超集）",
       proComingTitle: "当前状态：",
       proComingBody: (name: string, lic: string | null) =>
         `${name} 当前阶段完整开源提供（${lic ?? "OSS"}），尚未开启闭源 Pro 版本。你可以直接使用左侧开源版全部功能；未来上线 Pro 后将自动在此展示能力差异与兑换入口。`,
+      proComingPoints: [
+        "当前阶段开源版即为完整可用版本，免登录即可获取",
+        "未来推出 Pro 超集时经由 hy CLI 原子替换，无缝保留本地配置",
+      ],
       proDefaultPoints: [
         "完整包含开源版全部能力，单包自包含，安装时自动替换开源版",
         "经由私有存储与鉴权通道分发，跨 9 个 Agent 宿主同步装配与版本迭代",

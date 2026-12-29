@@ -61,7 +61,7 @@ try {
   await expect(page.locator('h1')).toHaveText('huanyu-sigil');
   await expect(page.locator('.edition-card.oss')).toBeVisible();
   await expect(page.locator('.edition-card.pro')).toBeVisible();
-  await page.getByRole('button', { name: /案例 02：继承子体产品/ }).click();
+  await page.getByRole('tab', { name: /案例 02：继承子体产品/ }).click();
   await expect(page.getByText('examples/02-personal-product-pulsepad/dist/')).toBeVisible();
   await page.locator('.lang-toggle').click();
   await expect(page.getByText('Verified Delivery Examples')).toBeVisible();
