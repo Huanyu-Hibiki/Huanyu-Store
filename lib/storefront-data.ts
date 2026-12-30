@@ -17,6 +17,10 @@ export type StorefrontProduct = {
   id: string;
   title: string;
   name: string;
+  displayName: string | null;
+  displayNameEn: string | null;
+  etymology: string | null;
+  etymologyEn: string | null;
   description: string;
   summary: string;
   summaryEn: string | null;
@@ -103,8 +107,12 @@ function buildProductView(
 
   return {
     id: product.id,
-    title: product.name,
+    title: supplement?.displayName ? `${supplement.displayName} · ${product.name}` : product.name,
     name: product.name,
+    displayName: supplement?.displayName ?? null,
+    displayNameEn: supplement?.displayNameEn ?? null,
+    etymology: supplement?.etymology ?? null,
+    etymologyEn: supplement?.etymologyEn ?? null,
     description: product.summary,
     summary: product.summary,
     summaryEn: supplement?.summaryEn ?? null,

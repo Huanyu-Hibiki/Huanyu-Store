@@ -5,10 +5,10 @@ import path from "node:path";
 
 const ROOT = process.cwd();
 
-test("所有 5 组 huanyu-sigil 案例的 35 份 SVG 静态资源齐全且无危险脚本", () => {
+test("所有 7 组 huanyu-sigil 案例的 49 份 SVG 静态资源齐全且无危险脚本", () => {
   const casesSrc = readFileSync(path.join(ROOT, "lib/sigil-cases.ts"), "utf8");
   const ids = [...casesSrc.matchAll(/assetsFor\("([^"]+)"\)/g)].map((m) => m[1]);
-  assert.equal(ids.length, 5, "应包含 5 组案例");
+  assert.equal(ids.length, 7, "应包含 7 组案例");
   const variants = ["master.svg", "micro.svg", "black.svg", "white.svg", "app-light.svg", "app-dark.svg", "avatar.svg"];
   for (const id of ids) {
     for (const file of variants) {
@@ -45,4 +45,15 @@ test("skill-detail.tsx 规格账本仅对 huanyu-sigil 渲染，不污染其他�
       src.includes('{product.id === "huanyu-sigil" && (\r\n            <aside className="detail-spec-ledger'),
     "detail-spec-ledger 必须限定仅对 huanyu-sigil 渲染",
   );
+});
+
+test("huanyu-sigil 具备「朱白」中文名与真实典故溯源，同时保持规范 slug 不变", () => {
+  const skillsSrc = readFileSync(path.join(ROOT, "lib/skills.ts"), "utf8");
+  assert.ok(skillsSrc.includes('displayName: "朱白"'), "应声明中文名「朱白」");
+  assert.ok(skillsSrc.includes("邓石如") && skillsSrc.includes("艺舟双楫"), "典故应准确标明邓石如与《艺舟双楫》");
+  assert.ok(skillsSrc.includes("sigillum"), "应说明对应拉丁语 sigillum");
+  assert.ok(skillsSrc.includes('name: "huanyu-sigil"'), "FALLBACK_SIGIL_PRODUCT 规范名应保持 huanyu-sigil");
+
+  const pageSrc = readFileSync(path.join(ROOT, "app/store/[skill]/page.tsx"), "utf8");
+  assert.ok(pageSrc.includes("generateMetadata"), "独立商品页应导出 generateMetadata 以设置浏览器 title");
 });

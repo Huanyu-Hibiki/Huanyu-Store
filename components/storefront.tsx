@@ -1,7 +1,9 @@
 "use client";
 import Link from "next/link";
+import { useEffect } from "react";
 import { useCopyFeedback } from "../lib/client-hooks";
 import { copyFor, useLocale } from "../lib/i18n";
+import { SITE_TITLE } from "../lib/site-meta";
 import type { StorefrontProduct } from "../lib/storefront-data";
 import { AccountProvider, useAccount } from "./account";
 import { Acquisition } from "./acquisition";
@@ -37,6 +39,11 @@ function StoreContent({ products }: { products: StorefrontProduct[] }) {
     ? `npx github:Huanyu-Hibiki/Huanyu-CLI install ${flagship.paidSkill}`
     : null;
 
+  const flagshipDisplayName = flagship
+    ? locale === "en"
+      ? (flagship.displayNameEn ?? flagship.displayName)
+      : flagship.displayName
+    : null;
   const flagshipSummary = flagship
     ? locale === "en" && flagship.summaryEn
       ? flagship.summaryEn
@@ -44,6 +51,10 @@ function StoreContent({ products }: { products: StorefrontProduct[] }) {
     : "";
 
   const flagshipCategory = flagship ? (c.categories[flagship.category] ?? flagship.category) : "";
+
+  useEffect(() => {
+    document.title = SITE_TITLE[locale];
+  }, [locale]);
 
   return (
     <div className="page-frame" id="top" inert={modalOpen}>
@@ -84,7 +95,18 @@ function StoreContent({ products }: { products: StorefrontProduct[] }) {
                 </div>
 
                 <h2 className="flagship-title" id="flagship-title">
-                  {flagship.name}
+                  {flagshipDisplayName ? (
+                    <>
+                      <span className="title-zh">{flagshipDisplayName}</span>
+                      <span className="title-dot" aria-hidden="true">
+                        {" "}
+                        ·{" "}
+                      </span>
+                      <span className="title-slug">{flagship.name}</span>
+                    </>
+                  ) : (
+                    flagship.name
+                  )}
                 </h2>
                 <p className="flagship-desc">{flagshipSummary}</p>
 

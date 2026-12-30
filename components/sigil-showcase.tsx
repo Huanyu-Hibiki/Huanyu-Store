@@ -1,13 +1,14 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useBodyScrollLock, useCopyFeedback } from "../lib/client-hooks";
 import { copyFor, type Locale } from "../lib/i18n";
 import { SIGIL_SHOWCASE_CASES, type SigilCase } from "../lib/sigil-cases";
 import { SigilInspectorRail } from "./sigil-inspector-rail";
 import { SigilInspectorStage, type BgMode, type SlideDir, type ViewMode } from "./sigil-inspector-stage";
-import { SurveyCorners } from "./sigil-specimen";
 import "./sigil-showcase.css";
+
+const CLASSICAL_NUMERALS = ["壹", "贰", "叁", "肆", "伍", "陆", "柒", "捌", "玖", "拾"];
 
 interface SigilShowcaseProps {
   locale: Locale;
@@ -83,7 +84,9 @@ export function SigilShowcase({ locale, installCmd, onNotify, onOpenChange }: Si
       setClosing(false);
       setOpenIndex(targetIdx);
       setViewMode("master");
-      setBgMode("brand");
+      const isInkTheme =
+        typeof document !== "undefined" && document.documentElement.getAttribute("data-theme") === "ink";
+      setBgMode(isInkTheme ? "dark" : "brand");
       setZoom(100);
       setRailCollapsed(false);
       setPromptExpanded(false);
@@ -251,54 +254,78 @@ export function SigilShowcase({ locale, installCmd, onNotify, onOpenChange }: Si
 
   return (
     <>
-      <section className="detail-section tech-rule-top page-stage-3" aria-labelledby="sigil-showcase-title">
-        <div className="showcase-head">
+      <section className="detail-section tech-rule-top page-stage-3 exhibition-section" aria-labelledby="sigil-showcase-title">
+        <header className="showcase-head exhibition-head">
           <div className="showcase-head-row">
-            <h2 id="sigil-showcase-title" className="showcase-title">
-              {t.samplesTitle}
-            </h2>
-            <span className="showcase-hint">{t.showcaseHint}</span>
+            <div className="exhibition-title-group">
+              <span className="exhibition-seal-chop" aria-hidden="true">
+                {isEn ? "SIGIL" : "印谱"}
+              </span>
+              <h2 id="sigil-showcase-title" className="showcase-title">
+                {t.samplesTitle}
+              </h2>
+            </div>
+            <div className="exhibition-catalog-meta">
+              <span className="exhibition-catalog-tag">{isEn ? "CURATED ARCHIVE" : "特展陈列"}</span>
+              <span className="showcase-hint">{t.showcaseHint}</span>
+            </div>
           </div>
           <p className="showcase-subtitle">{t.showcaseSubtitle}</p>
-        </div>
+          <div className="exhibition-rule" aria-hidden="true" />
+        </header>
 
-        {/* 方案 01：上 2 宽 + 下 3 窄（2+3）不对称印谱展柜（竹简序进式微展入场） */}
+        {/* 古典印谱特展墙：上 2+2 宽展位 + 下 3 展位（2+2+3 无孤行），宣纸凹槽装裱 / 玄墨暗底原貌融底 */}
         <div className="showcase-grid">
           {SIGIL_SHOWCASE_CASES.map((item, idx) => (
             <button
               key={item.id}
               type="button"
-              className={`survey-card showcase-card ${idx < 2 ? "is-wide" : ""}`}
+              className={`showcase-card exhibit-plaque ${idx < 4 ? "is-wide" : ""} ${idx < 2 ? "is-flagship-exhibit" : ""}`}
               style={{ animationDelay: `${idx * 45}ms` }}
               onMouseEnter={() => preloadCaseVariants(item)}
               onFocus={() => preloadCaseVariants(item)}
               onClick={(e) => openCase(idx, e.currentTarget)}
               aria-label={`${item.name} (${item.nameEn}) — ${t.showcaseOpenCue}`}
             >
-              <SurveyCorners />
               <div className="showcase-card-head">
                 <span className="showcase-num">
-                  {item.num} / {isEn ? item.categoryEn : item.category}
+                  <span className="exhibit-cnum">
+                    {isEn ? `NO.${item.num}` : `展品 ${CLASSICAL_NUMERALS[idx] ?? item.num}`}
+                  </span>
+                  <span className="exhibit-sep" aria-hidden="true">/</span>
+                  <span className="exhibit-cat">{isEn ? item.categoryEn : item.category}</span>
                 </span>
                 <span className="showcase-score">{t.showcaseAudit(item.auditScore)}</span>
               </div>
-              <div className="showcase-stage">
-                <div className="showcase-plate" style={{ backgroundColor: item.palette.paper }}>
-                  <img
-                    src={item.assets.master}
-                    alt={`${item.name} ${item.nameEn}`}
-                    className="showcase-mark-img"
-                    loading="eager"
-                  />
+
+              <div className="showcase-stage exhibit-mat">
+                <div
+                  className="exhibit-window"
+                  style={
+                    {
+                      "--exhibit-paper": item.palette.paper,
+                      "--exhibit-dark": item.palette.darkSurface,
+                    } as CSSProperties
+                  }
+                >
+                  <div className="exhibit-mark-frame">
+                    <img
+                      src={item.assets.master}
+                      alt={`${item.name} ${item.nameEn}`}
+                      className="showcase-mark-img is-light-mark"
+                      loading="eager"
+                    />
+                    <img
+                      src={item.assets.appDark}
+                      alt=""
+                      aria-hidden="true"
+                      className="showcase-mark-img is-dark-mark"
+                      loading="eager"
+                    />
+                  </div>
                 </div>
-                {idx < 2 && (
-                  <span className="showcase-stage-spec">
-                    {isEn
-                      ? `${item.anchors} anchors / ${item.colorsCount} colors`
-                      : `${item.anchors} 锚点 / ${item.colorsCount} 色纯净矢量`}
-                  </span>
-                )}
               </div>
+
               <div className="showcase-foot">
                 <div className="showcase-foot-left">
                   <span className="showcase-name">{item.name}</span>

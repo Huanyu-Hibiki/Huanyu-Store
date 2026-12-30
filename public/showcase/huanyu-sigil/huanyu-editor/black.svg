@@ -1,0 +1,6 @@
+<svg fill="#000000" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="sigil-title">
+  <title id="sigil-title">Huanyu Editor Seal</title>
+  <g class="sigil-root">
+    <path class="sigil-primary sigil-accent" fill="#000000" fill-rule="evenodd" d="M68 24 H188 A44 44 0 0 1 232 68 V188 A44 44 0 0 1 188 232 H68 A44 44 0 0 1 24 188 V68 A44 44 0 0 1 68 24 Z M66 60 A6 6 0 0 0 60 66 V190 A6 6 0 0 0 66 196 H82 A6 6 0 0 0 88 190 V66 A6 6 0 0 0 82 60 Z M110 60 A6 6 0 0 0 104 66 V88 A6 6 0 0 0 110 94 H190 A6 6 0 0 0 196 88 V66 A6 6 0 0 0 190 60 Z M110 111 A6 6 0 0 0 104 117 V139 A6 6 0 0 0 110 145 H190 A6 6 0 0 0 196 139 V117 A6 6 0 0 0 190 111 Z M110 162 A6 6 0 0 0 104 168 V190 A6 6 0 0 0 110 196 H162 A6 6 0 0 0 168 190 V168 A6 6 0 0 0 162 162 Z"/>
+  </g>
+</svg>

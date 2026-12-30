@@ -27,6 +27,7 @@ interface SigilInspectorStageProps {
 
 const ZOOM_MIN = 70;
 const ZOOM_MAX = 130;
+const SCROLL_NUMERALS = ["壹", "贰", "叁", "肆", "伍", "陆", "柒", "捌", "玖", "拾"];
 
 export function SigilInspectorStage({
   activeCase,
@@ -129,146 +130,173 @@ export function SigilInspectorStage({
         </button>
       </div>
 
-      {/* 中央画卷展台：左右卷轴杆随画心同步横向展开 */}
+      {/* 中央古典手卷展台：紫檀白玉轴头 × 宋锦绫边隔水 × 宣纸画心同步横向展开 */}
       <div className="inspector-stage-wrap">
         <div className="handscroll-frame">
           <span aria-hidden="true" className="scroll-roller left">
             <span className="roller-cap top" />
+            <span className="roller-ferrule top" />
             <span className="roller-shaft" />
+            <span className="roller-ferrule bottom" />
             <span className="roller-cap bottom" />
           </span>
 
-          <div
-            id="sigil-artboard-panel"
-            role="tabpanel"
-            aria-labelledby={`sigil-tab-${viewMode}`}
-            className="inspector-artboard handscroll-canvas"
-            style={resolveArtboardStyle()}
-          >
-            <span aria-hidden="true" className="survey-corner tl" />
-            <span aria-hidden="true" className="survey-corner tr" />
-            <span aria-hidden="true" className="survey-corner bl" />
-            <span aria-hidden="true" className="survey-corner br" />
+          <div className="scroll-mounting handscroll-canvas">
+            <span aria-hidden="true" className="scroll-geshui left">
+              <span className="scroll-slip">
+                {isEn ? `NO.${activeCase.num}` : `卷${SCROLL_NUMERALS[openIndex] ?? activeCase.num}`}
+              </span>
+            </span>
+
             <div
-              key={`${activeCase.id}-${viewMode}-${transitionTick}`}
-              className={`artboard-inner ${
-                slideDir === "next" ? "sweep-next" : slideDir === "prev" ? "sweep-prev" : "sweep-unfurl"
-              }`}
+              id="sigil-artboard-panel"
+              role="tabpanel"
+              aria-labelledby={`sigil-tab-${viewMode}`}
+              className={`inspector-artboard ${isMaster && bgMode === "dark" ? "is-dark-ground" : "is-light-ground"}`}
+              style={resolveArtboardStyle()}
             >
-              {viewMode === "master" && (
-                <>
-                  <div className="artboard-master-stage">
-                    <div className="artboard-master-wrap" style={{ transform: `scale(${zoom / 100})` }}>
-                      <img
-                        src={bgMode === "dark" ? activeCase.assets.white : activeCase.assets.master}
-                        alt={`${activeCase.name} ${activeCase.nameEn}`}
-                        className="artboard-master-img"
-                      />
-                    </div>
-                  </div>
-                  <div className="artboard-master-caption">
-                    <span>
-                      {activeCase.name} / {activeCase.nameEn}
-                    </span>
-                    <span aria-hidden="true" className="artboard-caption-sep">
-                      |
-                    </span>
-                    <span>{t.inspectorMasterMeta(activeCase.anchors, activeCase.colorsCount)}</span>
-                  </div>
-                </>
-              )}
-
-              {viewMode === "touchpoints" && (
-                <>
-                  <div className="artboard-subhead">{t.inspectorTouchHeading}</div>
-                  <div className="artboard-touch-grid">
-                    <div className="artboard-touch-cell">
-                      <img src={activeCase.assets.appLight} alt={t.inspectorTouchLight} width={92} height={92} />
-                      <span>{t.inspectorTouchLight}</span>
-                    </div>
-                    <div className="artboard-touch-cell">
-                      <img src={activeCase.assets.appDark} alt={t.inspectorTouchDark} width={92} height={92} />
-                      <span>{t.inspectorTouchDark}</span>
-                    </div>
-                    <div className="artboard-touch-cell">
-                      <img src={activeCase.assets.avatar} alt={t.inspectorTouchAvatar} width={92} height={92} />
-                      <span>{t.inspectorTouchAvatar}</span>
-                    </div>
-                  </div>
-                  <div className="artboard-deliverable-line">
-                    {(isEn ? activeCase.deliverablesEn : activeCase.deliverables).map((item, idx) => (
-                      <span key={item} className="deliverable-token">
-                        {idx > 0 && (
-                          <span aria-hidden="true" className="deliverable-sep">
-                            /
-                          </span>
-                        )}
-                        <span>{item}</span>
+              <div
+                key={`${activeCase.id}-${viewMode}-${transitionTick}`}
+                className={`artboard-inner ${
+                  slideDir === "next" ? "sweep-next" : slideDir === "prev" ? "sweep-prev" : "sweep-unfurl"
+                }`}
+              >
+                {viewMode === "master" && (
+                  <>
+                    <div className="artboard-exhibit-tag">
+                      <span>
+                        {isEn
+                          ? `EXHIBIT ${activeCase.num} / ${activeCase.categoryEn}`
+                          : `展品 ${SCROLL_NUMERALS[openIndex] ?? activeCase.num} / ${activeCase.category}`}
                       </span>
-                    ))}
-                  </div>
-                </>
-              )}
+                    </div>
 
-              {viewMode === "lod" && (
-                <>
-                  <div className="artboard-subhead">{t.inspectorLodHeading}</div>
-                  <div className="artboard-lod-row">
-                    <div className="artboard-lod-item">
-                      <div className="lod-frame light">
-                        <img src={activeCase.assets.black} alt={t.inspectorLodBlack} width={104} height={104} />
+                    <div className="artboard-master-stage">
+                      <div className="artboard-master-wrap" style={{ transform: `scale(${zoom / 100})` }}>
+                        <img
+                          src={bgMode === "dark" ? activeCase.assets.appDark : activeCase.assets.master}
+                          alt={`${activeCase.name} ${activeCase.nameEn}`}
+                          className={`artboard-master-img ${bgMode === "dark" ? "is-dark-artboard-mark" : ""}`}
+                        />
                       </div>
-                      <span>{t.inspectorLodBlack}</span>
                     </div>
-                    <div className="artboard-lod-item">
-                      <div className="lod-frame dark">
-                        <img src={activeCase.assets.white} alt={t.inspectorLodWhite} width={104} height={104} />
+
+                    <div className="artboard-master-footer">
+                      <div className="artboard-master-caption">
+                        <span className="artboard-caption-name">
+                          {activeCase.name} / {activeCase.nameEn}
+                        </span>
+                        <span aria-hidden="true" className="artboard-caption-sep">
+                          |
+                        </span>
+                        <span>{t.inspectorMasterMeta(activeCase.anchors, activeCase.colorsCount)}</span>
                       </div>
-                      <span>{t.inspectorLodWhite}</span>
                     </div>
-                    <div className="artboard-lod-item">
-                      <div className="lod-micro-strip">
-                        <img src={activeCase.assets.micro} alt="32px micro" width={32} height={32} />
-                        <img src={activeCase.assets.micro} alt="24px micro" width={24} height={24} />
-                        <img src={activeCase.assets.micro} alt="16px micro" width={16} height={16} />
+
+                    <span className="scroll-seal-stamp" aria-hidden="true">
+                      {isEn ? "SEAL" : "印谱"}
+                    </span>
+                  </>
+                )}
+
+                {viewMode === "touchpoints" && (
+                  <>
+                    <div className="artboard-subhead">{t.inspectorTouchHeading}</div>
+                    <div className="artboard-touch-grid">
+                      <div className="artboard-touch-cell">
+                        <img src={activeCase.assets.appLight} alt={t.inspectorTouchLight} width={92} height={92} />
+                        <span>{t.inspectorTouchLight}</span>
                       </div>
-                      <span>{t.inspectorLodMicro}</span>
+                      <div className="artboard-touch-cell">
+                        <img src={activeCase.assets.appDark} alt={t.inspectorTouchDark} width={92} height={92} />
+                        <span>{t.inspectorTouchDark}</span>
+                      </div>
+                      <div className="artboard-touch-cell">
+                        <img src={activeCase.assets.avatar} alt={t.inspectorTouchAvatar} width={92} height={92} />
+                        <span>{t.inspectorTouchAvatar}</span>
+                      </div>
                     </div>
-                  </div>
-                </>
-              )}
+                    <div className="artboard-deliverable-line">
+                      {(isEn ? activeCase.deliverablesEn : activeCase.deliverables).map((item, idx) => (
+                        <span key={item} className="deliverable-token">
+                          {idx > 0 && (
+                            <span aria-hidden="true" className="deliverable-sep">
+                              /
+                            </span>
+                          )}
+                          <span>{item}</span>
+                        </span>
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                {viewMode === "lod" && (
+                  <>
+                    <div className="artboard-subhead">{t.inspectorLodHeading}</div>
+                    <div className="artboard-lod-row">
+                      <div className="artboard-lod-item">
+                        <div className="lod-frame light">
+                          <img src={activeCase.assets.black} alt={t.inspectorLodBlack} width={104} height={104} />
+                        </div>
+                        <span>{t.inspectorLodBlack}</span>
+                      </div>
+                      <div className="artboard-lod-item">
+                        <div className="lod-frame dark">
+                          <img src={activeCase.assets.white} alt={t.inspectorLodWhite} width={104} height={104} />
+                        </div>
+                        <span>{t.inspectorLodWhite}</span>
+                      </div>
+                      <div className="artboard-lod-item">
+                        <div className="lod-micro-strip">
+                          <img src={activeCase.assets.micro} alt="32px micro" width={32} height={32} />
+                          <img src={activeCase.assets.micro} alt="24px micro" width={24} height={24} />
+                          <img src={activeCase.assets.micro} alt="16px micro" width={16} height={16} />
+                        </div>
+                        <span>{t.inspectorLodMicro}</span>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
+
+            <span aria-hidden="true" className="scroll-geshui right" />
           </div>
 
           <span aria-hidden="true" className="scroll-roller right">
             <span className="roller-cap top" />
+            <span className="roller-ferrule top" />
             <span className="roller-shaft" />
+            <span className="roller-ferrule bottom" />
             <span className="roller-cap bottom" />
           </span>
         </div>
       </div>
 
-      {/* 底部画布控制栏（底色 + 比例尺；非主标视图禁用缩放避免假响应） */}
+      {/* 底部画布控制栏（与顶栏统一的分段微件语法） */}
       <div className="inspector-footbar">
-        <div className="inspector-bg-pills">
+        <div className="inspector-bg-group">
           <span className="inspector-bg-label">{t.inspectorCanvasBg}</span>
-          {(
-            [
-              ["brand", t.inspectorBgBrand],
-              ["paper", t.inspectorBgPaper],
-              ["dark", t.inspectorBgDark],
-            ] as const
-          ).map(([bg, label]) => (
-            <button
-              key={bg}
-              type="button"
-              aria-pressed={isMaster && bgMode === bg}
-              className={`inspector-bg-pill ${isMaster && bgMode === bg ? "active" : ""}`}
-              onClick={() => onSelectBg(bg)}
-            >
-              {label}
-            </button>
-          ))}
+          <div className="inspector-bg-pills">
+            {(
+              [
+                ["brand", t.inspectorBgBrand],
+                ["paper", t.inspectorBgPaper],
+                ["dark", t.inspectorBgDark],
+              ] as const
+            ).map(([bg, label]) => (
+              <button
+                key={bg}
+                type="button"
+                aria-pressed={isMaster && bgMode === bg}
+                className={`inspector-bg-pill ${isMaster && bgMode === bg ? "active" : ""}`}
+                onClick={() => onSelectBg(bg)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="inspector-pager" aria-disabled={!isMaster}>

@@ -2,7 +2,6 @@
 import { useCopyFeedback } from "../lib/client-hooks";
 import { copyFor, useLocale } from "../lib/i18n";
 import { useAccount } from "./account";
-import { SurveyCorners } from "./sigil-specimen";
 
 const LOGIN_CMD = "npx github:Huanyu-Hibiki/Huanyu-CLI login";
 
@@ -29,8 +28,7 @@ export function Acquisition({ sampleSkill = "huanyu-sigil" }: { sampleSkill?: st
         <p>{t.desc}</p>
       </div>
 
-      <div className="surface-panel survey-card cli-panel-card">
-        <SurveyCorners />
+      <div className="cli-panel-ledger tech-rule-top tech-rule-bottom">
         <div className="meta-line cli-panel-head">
           <span>{t.terminalLabel}</span>
           <span>{t.hostsSummary}</span>

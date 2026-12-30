@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useCopyFeedback } from "../lib/client-hooks";
 import { copyFor, useLocale } from "../lib/i18n";
 import { SIGIL_SHOWCASE_CASES } from "../lib/sigil-cases";
+import { SITE_TITLE } from "../lib/site-meta";
 import type { StorefrontProduct } from "../lib/storefront-data";
 import { AccountProvider, useAccount } from "./account";
-import { BrandMark } from "./brand-mark";
 import { SigilShowcase } from "./sigil-showcase";
 import { SurveyCorners } from "./sigil-specimen";
 import { TopBar } from "./topbar";
@@ -96,14 +96,26 @@ function SkillDetailContent({ product }: { product: StorefrontProduct }) {
     else setRedeemError(res.message);
   }
 
+  const localDisplayName =
+    locale === "en" ? (product.displayNameEn ?? product.displayName) : product.displayName;
+  const pageTitleText = localDisplayName ? `${localDisplayName} · ${product.name}` : product.name;
   const summaryText = locale === "en" && product.summaryEn ? product.summaryEn : product.summary;
+  const etymologyText =
+    locale === "en" ? (product.etymologyEn ?? product.etymology) : product.etymology;
   const freePoints =
     locale === "en" && product.freeHighlightsEn.length > 0 ? product.freeHighlightsEn : product.freeHighlights;
   const samples = product.preview?.samples ?? [];
   const activeSample = samples[sampleIndex] ?? null;
 
+  useEffect(() => {
+    document.title = pageTitleText;
+    return () => {
+      document.title = SITE_TITLE[locale];
+    };
+  }, [pageTitleText, locale]);
+
   return (
-    <div className="page-frame" inert={modalOpen || inspectorOpen}>
+    <div className="page-frame" id="top" inert={modalOpen || inspectorOpen}>
       <TopBar accountEmail={email} onOpenAccount={openAuth} />
 
       <main>
@@ -132,15 +144,33 @@ function SkillDetailContent({ product }: { product: StorefrontProduct }) {
           }
         >
           <div className="detail-header-copy">
-            <h1>{product.name}</h1>
+            <h1>
+              {localDisplayName ? (
+                <>
+                  <span className="title-zh">{localDisplayName}</span>
+                  <span className="title-dot" aria-hidden="true">
+                    {" "}
+                    ·{" "}
+                  </span>
+                  <span className="title-slug">{product.name}</span>
+                </>
+              ) : (
+                product.name
+              )}
+            </h1>
             <p>{summaryText}</p>
+            {etymologyText && (
+              <p className="detail-etymology">
+                <span className="detail-etymology-tag">{locale === "en" ? "NAME" : "名义"}</span>
+                <span>{etymologyText}</span>
+              </p>
+            )}
           </div>
 
           {product.id === "huanyu-sigil" && (
             <aside className="detail-spec-ledger tech-rule-top tech-rule-bottom" aria-label={t.archiveKicker}>
               <div className="detail-spec-top">
                 <span className="detail-spec-kicker">{t.archiveKicker}</span>
-                <BrandMark size={18} detail="micro" />
               </div>
               <div className="detail-spec-row">
                 <div>
@@ -258,7 +288,6 @@ function SkillDetailContent({ product }: { product: StorefrontProduct }) {
                     <li key={idx}>{point}</li>
                   ))}
                 </ul>
-                <div className="pro-contract-foot">{t.proComingFooter}</div>
               </div>
             ) : (
               <>
@@ -324,7 +353,7 @@ function SkillDetailContent({ product }: { product: StorefrontProduct }) {
           </article>
         </section>
 
-        {/* 实测案例展柜：huanyu-sigil 采用方案 01（2+3 印谱展柜 × 全屏画卷检视台） */}
+        {/* 实测案例展柜：huanyu-sigil 采用方案 01（2+2+3 印谱展柜 × 全屏画卷检视台） */}
         {product.id === "huanyu-sigil" ? (
           <SigilShowcase
             locale={locale}
@@ -409,6 +438,20 @@ function SkillDetailContent({ product }: { product: StorefrontProduct }) {
           </section>
         )}
       </main>
+
+      <footer className="site-footer tech-rule-top">
+        <span style={{ fontFamily: "var(--font-mono)" }}>
+          {c.footer.brand} — {c.footer.meta}
+        </span>
+        <div style={{ display: "flex", gap: "16px", alignItems: "center", fontFamily: "var(--font-mono)" }}>
+          <button type="button" className="btn-ghost" onClick={openAuth}>
+            {c.footer.myAccess}
+          </button>
+          <a href="#top" aria-label={c.footer.backTop}>
+            ↑
+          </a>
+        </div>
+      </footer>
     </div>
   );
 }

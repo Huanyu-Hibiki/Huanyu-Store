@@ -59,9 +59,11 @@ export function HeroSurveyDial({ count, locale }: { count: number; locale: Local
 
       <div className="hero-dial-meta">
         <span className="hero-dial-code">CATALOG / {indexCode}</span>
-        <span className="meta-jade">
-          {isEn ? `${count} ${count === 1 ? "skill" : "skills"} listed` : `${count} 项已上架技能`}
-        </span>
+        {count > 1 && (
+          <span className="meta-jade">
+            {isEn ? `${count} skills listed` : `${count} 项已上架技能`}
+          </span>
+        )}
       </div>
     </div>
   );
@@ -78,7 +80,7 @@ export function SigilFlagshipSpecimen({ locale }: { locale: Locale }) {
         <span className="meta-jade">AUDIT 99/100</span>
       </div>
 
-      {/* 主画幅：母体 huanyu-hub → family 继承 → Skillhub 翎阵构元真实产物 */}
+      {/* 主画幅：母体 huanyu-hub → family 继承 → Skillhub 翎阵构元真实产物（无硬白底块，直接落于测绘基准面） */}
       <div className="specimen-stage">
         <div className="specimen-node">
           <div className="specimen-plate">
@@ -89,7 +91,9 @@ export function SigilFlagshipSpecimen({ locale }: { locale: Locale }) {
 
         <div className="specimen-bridge" aria-hidden="true">
           <span className="specimen-bridge-tag">family</span>
-          <span className="specimen-bridge-arrow">→</span>
+          <span className="specimen-bridge-line">
+            <span className="specimen-bridge-arrow">→</span>
+          </span>
         </div>
 
         <div className="specimen-node is-child">

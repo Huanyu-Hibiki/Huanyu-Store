@@ -25,6 +25,10 @@ export interface SkillPreview {
 
 export interface EditorialSupplement {
   id: string;
+  displayName?: string;
+  displayNameEn?: string;
+  etymology?: string;
+  etymologyEn?: string;
   keywords: string[];
   summaryEn?: string;
   freeHighlightsEn?: string[];
@@ -36,7 +40,13 @@ export interface EditorialSupplement {
 export const editorialSupplements: Record<string, EditorialSupplement> = {
   "huanyu-sigil": {
     id: "huanyu-sigil",
-    keywords: ["logo", "品牌", "视觉", "svg", "favicon", "brand-dna", "印章", "触点", "sigil"],
+    displayName: "朱白",
+    displayNameEn: "Zhubai",
+    etymology:
+      "取意两汉印章「朱文阳刻、白文阴刻」之朱白相间与清代邓石如「常计白以当黑，奇趣乃出」（包世臣《艺舟双楫》），对应拉丁语 sigillum（印章、信物）——先在黑白虚实里立住结构，再落印成全平台可继承的视觉基因。",
+    etymologyEn:
+      "Named after Han-dynasty dual-relief seals (vermilion positive & carved-white negative) and Qing seal master Deng Shiru's maxim 'count white as black' (recorded in Bao Shichen's Yizhou Shuangji), paired with Latin sigillum (seal, token) — prove structure in pure black-and-white contrast first, then cast inheritable brand DNA across every platform.",
+    keywords: ["朱白", "计白当黑", "logo", "品牌", "视觉", "svg", "favicon", "brand-dna", "印章", "触点", "sigil"],
     summaryEn:
       "Parametric logo DNA design and touchpoint compiler skill for personal brands and indie products. Zero external dependencies (Python 3.9+ stdlib + offline zero-CDN HTML), from discovery interviews and greyscale geometry audits to one-command favicon, TSX, OG card, and CLI banner generation.",
     freeHighlightsEn: [

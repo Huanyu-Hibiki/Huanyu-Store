@@ -80,6 +80,8 @@ export function Catalog({ products }: { products: StorefrontProduct[] }) {
             const destLabel = product.repoSlug
               ? `github.com/${product.repoSlug}`
               : product.paidSkill ?? product.id;
+            const localDisplayName =
+              locale === "en" ? (product.displayNameEn ?? product.displayName) : product.displayName;
             const summaryText = locale === "en" && product.summaryEn ? product.summaryEn : product.summary;
 
             return (
@@ -92,7 +94,20 @@ export function Catalog({ products }: { products: StorefrontProduct[] }) {
                     </span>
                     <span style={{ color: badgeColor, fontWeight: 500 }}>{badgeText}</span>
                   </div>
-                  <h3>{product.name}</h3>
+                  <h3>
+                    {localDisplayName ? (
+                      <>
+                        <span className="title-zh">{localDisplayName}</span>
+                        <span className="title-dot" aria-hidden="true">
+                          {" "}
+                          ·{" "}
+                        </span>
+                        <span className="title-slug">{product.name}</span>
+                      </>
+                    ) : (
+                      product.name
+                    )}
+                  </h3>
                   <p>{summaryText}</p>
                   <div className="hub-card-foot">
                     <span>{destLabel}</span>

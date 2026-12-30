@@ -27,13 +27,17 @@ export function useLocale(): { locale: Locale; setLocale: (next: Locale) => void
   const locale = useSyncExternalStore(subscribe, getDomLocale, getServerLocale);
 
   useEffect(() => {
-    document.title = SITE_TITLE[locale];
+    if (document.title === SITE_TITLE.zh || document.title === SITE_TITLE.en) {
+      document.title = SITE_TITLE[locale];
+    }
   }, [locale]);
 
   function setLocale(next: Locale) {
     document.documentElement.dataset.locale = next;
     document.documentElement.lang = next === "en" ? "en" : "zh-CN";
-    document.title = SITE_TITLE[next];
+    if (document.title === SITE_TITLE.zh || document.title === SITE_TITLE.en) {
+      document.title = SITE_TITLE[next];
+    }
     try {
       localStorage.setItem("huanyu-lang", next);
     } catch {

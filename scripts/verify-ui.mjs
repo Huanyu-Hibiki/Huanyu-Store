@@ -21,17 +21,16 @@ try {
     if (msg.type() === 'error') consoleErrors.push(msg.text());
   });
 
-  // 1. 首页：品牌名 Skillhub、无网址、无环宇、无中点、双主题 + 中英文切换
+  // 1. 首页：品牌名 Skillhub、无网址、无环宇、旗舰「朱白 · huanyu-sigil」、双主题 + 中英文切换
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.brand-name')).toHaveText('Skillhub');
   await expect(page).toHaveTitle('SkillHub · 焕羽 AI Agent Skills 商店');
-  await expect(page.locator('#flagship-title')).toHaveText('huanyu-sigil');
+  await expect(page.locator('#flagship-title')).toHaveText('朱白 · huanyu-sigil');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'paper');
   await expect(page.locator('html')).toHaveAttribute('data-locale', 'zh');
 
   const textZh = await page.evaluate(() => document.body.innerText);
   expect(textZh.includes('环宇')).toBe(false);
-  expect(textZh.includes('·')).toBe(false);
   expect(textZh.includes('skills.huanyu.dev')).toBe(false);
 
   // 语言切换 zh -> en -> zh
@@ -60,19 +59,20 @@ try {
   await page.getByRole('button', { name: '复制登录命令' }).click();
   await expect(page.getByRole('button', { name: '已复制登录命令' })).toBeVisible();
 
-  // 4. 独立商品页 /store/huanyu-sigil 双栏对比 + 5 组 Logo 案例展柜 + 画卷检视台 + 英文切换
+  // 4. 独立商品页 /store/huanyu-sigil 双栏对比 + 7 组 Logo 案例展柜 + 画卷检视台 + 英文切换
   await page.goto(`${url}/store/huanyu-sigil`, { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('h1')).toHaveText('huanyu-sigil');
+  await expect(page).toHaveTitle('朱白 · huanyu-sigil');
+  await expect(page.locator('h1')).toHaveText('朱白 · huanyu-sigil');
   await expect(page.locator('.edition-card.oss')).toBeVisible();
   await expect(page.locator('.edition-card.pro')).toBeVisible();
   await expect(page.locator('.edition-card.oss .cmd-copy').first()).toBeVisible();
-  await expect(page.locator('.showcase-card')).toHaveCount(5);
+  await expect(page.locator('.showcase-card')).toHaveCount(7);
 
   // 点击第一个案例打开全屏宣纸画卷检视台，验证 Markdown 提示词复制、案例切换与视图切换
   await page.locator('.showcase-card').first().click();
   const inspector = page.locator('.sigil-inspector');
   await expect(inspector).toBeVisible();
-  await expect(inspector.locator('#sigil-inspector-title')).toHaveText('巷口面包');
+  await expect(inspector.locator('#sigil-inspector-title')).toHaveText('焕羽');
   const mdCopyBtn = inspector.locator('.md-prompt-box .md-copy-btn');
   await mdCopyBtn.click();
   await expect(mdCopyBtn).toContainText('已复制');
@@ -100,7 +100,7 @@ try {
 
   // 键盘 Enter 连续切换案例不得强夺焦点回外层容器
   const nextBtn = inspector.getByRole('button', { name: '下一个案例' });
-  const expectedNames = ['野径', '山脊线', '张记五金修配', '李姐早餐铺'];
+  const expectedNames = ['Huanyu Editor', '巷口面包', '野径', '山脊线', '张记五金修配', '李姐早餐铺'];
   const inkSwatch = inspector.locator('.rail-swatch-btn[title^="ink:"]');
   let copiedAt = 0;
   for (const name of expectedNames) {
@@ -135,9 +135,9 @@ try {
   await page.keyboard.press('Escape');
   await expect(inspector).toHaveCount(0);
 
-  // 玄墨模式下打开案例 03 山脊线 → 切宣纸浅底，必须保持显式浅宣纸色而非深炭黑
+  // 玄墨模式下打开案例 05 山脊线 → 切宣纸浅底，必须保持显式浅宣纸色而非深炭黑
   await page.locator('.theme-toggle').click();
-  await page.locator('.showcase-card').nth(2).click();
+  await page.locator('.showcase-card').nth(4).click();
   await expect(inspector).toBeVisible();
   await inspector.getByRole('button', { name: '宣纸浅底' }).click();
   const inkPaperBg = await page.evaluate(() =>
@@ -149,8 +149,10 @@ try {
   await page.locator('.theme-toggle').click();
 
   await page.locator('.lang-toggle').click();
+  await expect(page).toHaveTitle('Zhubai · huanyu-sigil');
   await expect(page.getByText('Verified Logo Showcase')).toBeVisible();
   await page.locator('.lang-toggle').click();
+  await expect(page).toHaveTitle('朱白 · huanyu-sigil');
 
   expect(errors).toEqual([]);
   expect(consoleErrors).toEqual([]);

@@ -27,7 +27,7 @@ export function SigilInspectorRail({
 
   return (
     <aside id="sigil-inspector-rail" className="inspector-rail" key={`rail-${activeCase.id}`}>
-      <div className="rail-slip" style={{ animationDelay: "40ms" }}>
+      <div className="rail-slip rail-header-slip" style={{ animationDelay: "40ms" }}>
         <div className="rail-kicker-row">
           <span className="meta-jade">CASE {activeCase.num} / huanyu-sigil</span>
           <span className="rail-audit">{t.showcaseAudit(activeCase.auditScore)}</span>
