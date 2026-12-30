@@ -1,8 +1,35 @@
 import { chromium, expect } from '@playwright/test';
+import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 
 const url = process.env.STORE_URL || 'http://127.0.0.1:3000';
-const browser = await chromium.launch({ channel: 'msedge', headless: true });
+
+function resolveBrowserLaunchOptions() {
+  const envPath = process.env.CHROME_PATH || process.env.PLAYWRIGHT_EXECUTABLE_PATH;
+  if (envPath && existsSync(envPath)) {
+    return { executablePath: envPath, headless: true };
+  }
+  const candidates =
+    process.platform === 'darwin'
+      ? [
+          '/Applications/ego lite.app/Contents/MacOS/ego lite',
+          '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+          '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+          '/Applications/Chromium.app/Contents/MacOS/Chromium',
+        ]
+      : process.platform === 'win32'
+        ? [
+            'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+            'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+            'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+          ]
+        : ['/usr/bin/chromium', '/usr/bin/google-chrome', '/usr/bin/microsoft-edge'];
+  const found = candidates.find((p) => existsSync(p));
+  if (found) return { executablePath: found, headless: true };
+  return { channel: 'msedge', headless: true };
+}
+
+const browser = await chromium.launch(resolveBrowserLaunchOptions());
 const checks = [];
 
 try {
